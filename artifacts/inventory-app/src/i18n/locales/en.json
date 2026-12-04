@@ -453,6 +453,12 @@
     "adjust": "Quantity change",
     "move": "Move",
     "price": "Price change",
-    "purchase": "Purchase"
+    "purchase": "Purchase",
+    "inBtn": "Stock-in",
+    "outBtn": "Write-off",
+    "reasonPlaceholder": "Reason (optional)",
+    "delta": "Operation quantity",
+    "insufficient": "Insufficient stock for write-off",
+    "adjustFailed": "Operation failed"
   }
 }

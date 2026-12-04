@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { db, itemEventsTable, itemsTable } from "@workspace/db";
 import { and, desc, eq } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
+import { recordItemEvent } from "../services/item-events";
 
 const router: IRouter = Router();
 
@@ -40,6 +41,63 @@ router.get("/item-events", requireAuth, async (req, res) => {
     .limit(limit);
 
   res.json(events);
+});
+
+// POST /items/:id/adjust { delta, reason? } — приход (delta>0) / списание
+// (delta<0) с указанием причины; остаток не может стать отрицательным.
+router.post("/items/:id/adjust", requireAuth, async (req, res) => {
+  const userId = req.session.userId!;
+  const itemId = Number(req.params.id);
+  if (!Number.isInteger(itemId) || itemId <= 0) {
+    res.status(400).json({ error: "Invalid item id" });
+    return;
+  }
+  const delta = Number(req.body?.delta);
+  const reasonRaw = req.body?.reason;
+  const reason =
+    typeof reasonRaw === "string" && reasonRaw.trim()
+      ? reasonRaw.trim().slice(0, 200)
+      : null;
+  if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > 2147483647) {
+    res.status(400).json({ error: "delta must be a non-zero integer" });
+    return;
+  }
+
+  const result = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ quantity: itemsTable.quantity })
+      .from(itemsTable)
+      .where(and(eq(itemsTable.id, itemId), eq(itemsTable.userId, userId)))
+      .for("key share");
+    if (!current) return null;
+    const next = current.quantity + delta;
+    if (next < 0) {
+      return { insufficient: true as const };
+    }
+    const [updated] = await tx
+      .update(itemsTable)
+      .set({ quantity: next })
+      .where(and(eq(itemsTable.id, itemId), eq(itemsTable.userId, userId)))
+      .returning({ id: itemsTable.id, quantity: itemsTable.quantity });
+    return { item: updated };
+  });
+
+  if (!result) {
+    res.status(404).json({ error: "Item not found" });
+    return;
+  }
+  if ("insufficient" in result) {
+    res.status(400).json({ error: "Insufficient stock for write-off" });
+    return;
+  }
+
+  await recordItemEvent(userId, itemId, delta > 0 ? "in" : "out", {
+    delta,
+    quantityAfter: result.item.quantity,
+    reason,
+  });
+
+  res.json({ id: result.item.id, quantity: result.item.quantity });
 });
 
 export default router;

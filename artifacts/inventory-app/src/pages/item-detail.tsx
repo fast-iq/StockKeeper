@@ -185,6 +185,55 @@ export default function ItemDetailPage() {
     );
   };
 
+  const [adjQty, setAdjQty] = useState("1");
+  const [adjReason, setAdjReason] = useState("");
+  const [adjBusy, setAdjBusy] = useState(false);
+
+  const applyAdjust = async (sign: 1 | -1) => {
+    const n = Number(adjQty);
+    if (!Number.isInteger(n) || n <= 0 || n > 2147483647) {
+      toast({
+        variant: "destructive",
+        title: t("itemNew.quantityNotInteger"),
+      });
+      return;
+    }
+    setAdjBusy(true);
+    try {
+      const res = await fetch(`/api/items/${id}/adjust`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ delta: sign * n, reason: adjReason || null }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        toast({
+          variant: "destructive",
+          title:
+            data.error === "Insufficient stock for write-off"
+              ? t("events.insufficient")
+              : t("events.adjustFailed"),
+        });
+        return;
+      }
+      const updated = (await res.json()) as { quantity: number };
+      setQuantity(updated.quantity);
+      setQtyText(String(updated.quantity));
+      queryClient.setQueryData<Item>(getGetItemQueryKey(id), (old) =>
+        old ? { ...old, quantity: updated.quantity } : old,
+      );
+      queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+      queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
+      setAdjReason("");
+    } catch {
+      toast({ variant: "destructive", title: t("events.adjustFailed") });
+    } finally {
+      setAdjBusy(false);
+    }
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -387,6 +436,38 @@ export default function ItemDetailPage() {
                   onClick={() => handleQuantityUpdate(quantity + 1)}
                 >
                   <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+              <div className="w-full flex items-center gap-2 flex-wrap">
+                <Input
+                  className="w-20 h-8"
+                  inputMode="numeric"
+                  value={adjQty}
+                  onChange={(e) => setAdjQty(e.target.value)}
+                  aria-label={t("events.delta")}
+                />
+                <Input
+                  className="flex-1 min-w-32 h-8"
+                  value={adjReason}
+                  onChange={(e) => setAdjReason(e.target.value)}
+                  placeholder={t("events.reasonPlaceholder")}
+                  maxLength={200}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={adjBusy}
+                  onClick={() => applyAdjust(1)}
+                >
+                  + {t("events.inBtn")}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={adjBusy}
+                  onClick={() => applyAdjust(-1)}
+                >
+                  − {t("events.outBtn")}
                 </Button>
               </div>
             </div>
