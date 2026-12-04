@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Download, Smartphone } from "lucide-react";
 import { format } from "date-fns";
 import { ru as ruLocale, enUS } from "date-fns/locale";
+import QRCode from "qrcode";
 import { Button } from "@/components/ui/button";
 
 // The Android workflow publishes every main-branch debug build into a rolling
@@ -20,6 +21,21 @@ type ApkInfo = { size: number; publishedAt: string };
 export function AndroidAppDownload() {
   const { t, i18n } = useTranslation();
   const [info, setInfo] = useState<ApkInfo | null>(null);
+  const [qr, setQr] = useState<string | null>(null);
+
+  useEffect(() => {
+    // QR ведёт на тот же публичный URL ассета, что и кнопка: камера телефона
+    // открывает его и сразу скачивает APK. Генерация локальная (без внешних
+    // QR-сервисов); чёрный на белом — сканерам нужен контраст независимо от темы.
+    QRCode.toDataURL(APK_DOWNLOAD_URL, {
+      width: 320,
+      margin: 1,
+      errorCorrectionLevel: "M",
+      color: { dark: "#000000", light: "#ffffff" },
+    })
+      .then(setQr)
+      .catch(() => setQr(null));
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -82,16 +98,37 @@ export function AndroidAppDownload() {
             {meta}
           </p>
         )}
-        <Button
-          asChild
-          className="w-full md:w-auto px-8"
-          data-testid="button-download-apk"
-        >
-          <a href={APK_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer">
-            <Download className="w-4 h-4 mr-2" />
-            {t("androidApp.download")}
-          </a>
-        </Button>
+        <div className="flex flex-wrap items-start gap-4">
+          {qr && (
+            <div className="hidden md:flex flex-col items-center gap-1.5">
+              <img
+                src={qr}
+                width={144}
+                height={144}
+                alt={t("androidApp.qrAlt")}
+                data-testid="apk-qr-code"
+                className="w-36 h-36 rounded-lg bg-white p-1.5"
+              />
+              <p className="text-xs text-muted-foreground max-w-36 text-center">
+                {t("androidApp.qrHint")}
+              </p>
+            </div>
+          )}
+          <Button
+            asChild
+            className="w-full md:w-auto px-8"
+            data-testid="button-download-apk"
+          >
+            <a
+              href={APK_DOWNLOAD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              {t("androidApp.download")}
+            </a>
+          </Button>
+        </div>
         <p className="text-xs text-muted-foreground">
           {t("androidApp.note")}{" "}
           <a

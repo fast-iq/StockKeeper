@@ -468,7 +468,9 @@
     "download": "Download APK",
     "buildInfo": "Build from {{date}}, {{size}}",
     "note": "Updates install over the existing app without deleting your data.",
-    "releasePage": "Build history on GitHub"
+    "releasePage": "Build history on GitHub",
+    "qrHint": "Scan with your phone camera to download and install",
+    "qrAlt": "QR code to download the APK"
   },
   "events": {
     "title": "Operation history",

@@ -287,7 +287,9 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   `https://github.com/fast-iq/StockKeeper/releases/download/latest-apk/stockkeeper-debug.apk`
   работает в браузере телефона напрямую.
 - **UI**: `components/AndroidAppDownload.tsx` (карточка в `settings.tsx` после DataExchange, ru/en
-  ключи `androidApp.*`). Кнопка ведёт на статический URL ассета — не зависит от API; метаданные
+  ключи `androidApp.*`). С 05.12 на desktop в карточе также **QR-код** (`qrcode` 1.5.4, локальная
+  генерация toDataURL, чёрный-на-белом, `hidden md:flex` — на телефоне QR бессмысленен, там кнопка);
+  декодирован ZXing-пробой — URL верный. Кнопка ведёт на статический URL ассета — не зависит от API; метаданные
   (дата/размер сборки) подтягиваются best-effort с `api.github.com/releases/tags/latest-apk`
   (10 с AbortController, ошибка молча прячет строку метаданных).
 - **Проверки**: гейт (format/lint 0-0/typecheck/test/build/audit/frozen) — см. ниже; шаг релиза
