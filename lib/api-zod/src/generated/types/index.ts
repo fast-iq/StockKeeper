@@ -15,6 +15,8 @@ export * from './changePasswordBody';
 export * from './createCategoryBody';
 export * from './createDataSourceBody';
 export * from './createItemBody';
+export * from './dashboardCategoryValue';
+export * from './dashboardMonthMovement';
 export * from './dashboardStats';
 export * from './dataSource';
 export * from './errorResponse';

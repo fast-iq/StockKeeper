@@ -438,12 +438,29 @@ export interface UpdateItemBody {
   categoryId?: number | null;
 }
 
+export interface DashboardCategoryValue {
+  name: string;
+  value: number;
+  itemCount: number;
+}
+
+export interface DashboardMonthMovement {
+  month: string;
+  in: number;
+  out: number;
+}
+
 export interface DashboardStats {
   totalItems: number;
   totalCategories: number;
   totalQuantity: number;
   lowStockItems: number;
   recentlyAdded: number;
+  totalValue?: number;
+  todayIn?: number;
+  todayOut?: number;
+  topCategories?: DashboardCategoryValue[];
+  monthlyMovement?: DashboardMonthMovement[];
 }
 
 export interface CategoryCount {

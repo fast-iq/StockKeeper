@@ -5,6 +5,8 @@
  * Inventory management API
  * OpenAPI spec version: 0.1.0
  */
+import type { DashboardCategoryValue } from './dashboardCategoryValue';
+import type { DashboardMonthMovement } from './dashboardMonthMovement';
 
 export interface DashboardStats {
   totalItems: number;
@@ -12,4 +14,9 @@ export interface DashboardStats {
   totalQuantity: number;
   lowStockItems: number;
   recentlyAdded: number;
+  totalValue?: number;
+  todayIn?: number;
+  todayOut?: number;
+  topCategories?: DashboardCategoryValue[];
+  monthlyMovement?: DashboardMonthMovement[];
 }

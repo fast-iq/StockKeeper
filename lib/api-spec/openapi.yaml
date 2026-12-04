@@ -1586,12 +1586,54 @@ components:
           type: integer
         recentlyAdded:
           type: integer
+        totalValue:
+          type: number
+        todayIn:
+          type: integer
+        todayOut:
+          type: integer
+        topCategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardCategoryValue"
+        monthlyMovement:
+          type: array
+          items:
+            $ref: "#/components/schemas/DashboardMonthMovement"
       required:
         - totalItems
         - totalCategories
         - totalQuantity
         - lowStockItems
         - recentlyAdded
+
+    DashboardCategoryValue:
+      type: object
+      properties:
+        name:
+          type: string
+        value:
+          type: number
+        itemCount:
+          type: integer
+      required:
+        - name
+        - value
+        - itemCount
+
+    DashboardMonthMovement:
+      type: object
+      properties:
+        month:
+          type: string
+        in:
+          type: integer
+        out:
+          type: integer
+      required:
+        - month
+        - in
+        - out
 
     CategoryCount:
       type: object

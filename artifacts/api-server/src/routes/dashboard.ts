@@ -1,5 +1,10 @@
 import { Router, type IRouter } from "express";
-import { db, itemsTable, categoriesTable } from "@workspace/db";
+import {
+  db,
+  itemsTable,
+  categoriesTable,
+  itemEventsTable,
+} from "@workspace/db";
 import { eq, count, sum, sql, desc } from "drizzle-orm";
 import { GetRecentItemsQueryParams } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
@@ -39,12 +44,78 @@ router.get("/dashboard/stats", requireAuth, async (req, res): Promise<void> => {
       sql`${itemsTable.userId} = ${userId} AND ${itemsTable.quantity} <= COALESCE(${itemsTable.minQuantity}, 2)`,
     );
 
+  // Фича 6: стоимость склада, движение за сегодня, топ категорий по деньгам
+  // и помесячная динамика прихода/списания (последние 6 месяцев).
+  const [valueStats] = await db
+    .select({
+      totalValue: sql<number>`COALESCE(SUM(COALESCE(${itemsTable.price}, 0) * ${itemsTable.quantity}), 0)`,
+    })
+    .from(itemsTable)
+    .where(eq(itemsTable.userId, userId));
+
+  const [todayStats] = await db
+    .select({
+      todayIn: sql<number>`COALESCE(SUM(CASE WHEN ${itemEventsTable.delta} > 0 THEN ${itemEventsTable.delta} ELSE 0 END), 0)`,
+      todayOut: sql<number>`COALESCE(SUM(CASE WHEN ${itemEventsTable.delta} < 0 THEN -${itemEventsTable.delta} ELSE 0 END), 0)`,
+    })
+    .from(itemEventsTable)
+    .where(
+      sql`${itemEventsTable.userId} = ${userId} AND ${itemEventsTable.type} <> 'move' AND ${itemEventsTable.createdAt} >= date_trunc('day', now())`,
+    );
+
+  const topCategories = await db
+    .select({
+      name: categoriesTable.name,
+      value: sql<number>`COALESCE(SUM(COALESCE(${itemsTable.price}, 0) * ${itemsTable.quantity}), 0)`,
+      itemCount: count(itemsTable.id),
+    })
+    .from(itemsTable)
+    .innerJoin(categoriesTable, eq(itemsTable.categoryId, categoriesTable.id))
+    .where(eq(itemsTable.userId, userId))
+    .groupBy(categoriesTable.name)
+    .orderBy(
+      desc(
+        sql`COALESCE(SUM(COALESCE(${itemsTable.price}, 0) * ${itemsTable.quantity}), 0)`,
+      ),
+    )
+    .limit(5);
+
+  const sixMonthsAgo = new Date();
+  sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 5);
+  sixMonthsAgo.setDate(1);
+  sixMonthsAgo.setHours(0, 0, 0, 0);
+  const monthlyRows = await db
+    .select({
+      month: sql<string>`to_char(${itemEventsTable.createdAt}, 'YYYY-MM')`,
+      in: sql<number>`COALESCE(SUM(CASE WHEN ${itemEventsTable.delta} > 0 THEN ${itemEventsTable.delta} ELSE 0 END), 0)`,
+      out: sql<number>`COALESCE(SUM(CASE WHEN ${itemEventsTable.delta} < 0 THEN -${itemEventsTable.delta} ELSE 0 END), 0)`,
+    })
+    .from(itemEventsTable)
+    .where(
+      sql`${itemEventsTable.userId} = ${userId} AND ${itemEventsTable.type} <> 'move' AND ${itemEventsTable.createdAt} >= ${sixMonthsAgo.toISOString()}`,
+    )
+    .groupBy(sql`to_char(${itemEventsTable.createdAt}, 'YYYY-MM')`)
+    .orderBy(sql`to_char(${itemEventsTable.createdAt}, 'YYYY-MM')`);
+
   res.json({
     totalItems: Number(itemStats?.totalItems ?? 0),
     totalCategories: Number(catStats?.totalCategories ?? 0),
     totalQuantity: Number(itemStats?.totalQuantity ?? 0),
     lowStockItems: Number(lowStockStats?.lowStockItems ?? 0),
     recentlyAdded: Number(recentStats?.recentlyAdded ?? 0),
+    totalValue: Number(valueStats?.totalValue ?? 0),
+    todayIn: Number(todayStats?.todayIn ?? 0),
+    todayOut: Number(todayStats?.todayOut ?? 0),
+    topCategories: topCategories.map((r) => ({
+      name: r.name,
+      value: Number(r.value),
+      itemCount: Number(r.itemCount),
+    })),
+    monthlyMovement: monthlyRows.map((r) => ({
+      month: r.month,
+      in: Number(r.in),
+      out: Number(r.out),
+    })),
   });
 });
 

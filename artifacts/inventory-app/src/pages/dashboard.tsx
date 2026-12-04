@@ -17,10 +17,21 @@ import {
   AlertTriangle,
   Layers,
   ArrowRight,
+  BarChart3,
 } from "lucide-react";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { ru as ruLocale, enUS } from "date-fns/locale";
+import {
+  ResponsiveContainer,
+  BarChart as RechartsBarChart,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Bar,
+} from "recharts";
+import { formatPrice } from "@/lib/price";
 import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 
@@ -114,6 +125,138 @@ export default function DashboardPage() {
                 />
               </div>
             ) : null}
+
+            {stats && (
+              <div
+                className="bg-card rounded-xl border border-border p-4 sm:p-6 space-y-4"
+                data-testid="analytics-panel"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-lg font-semibold flex items-center gap-2">
+                    <BarChart3 className="w-5 h-5 text-muted-foreground" />
+                    {t("dashboard.analytics")}
+                  </h2>
+                  <div className="flex items-center gap-4 text-sm">
+                    <span className="text-muted-foreground">
+                      {t("dashboard.totalValue")}{" "}
+                      <span className="font-semibold text-foreground">
+                        {formatPrice(stats.totalValue ?? 0)}
+                      </span>
+                    </span>
+                    <span
+                      className="text-green-500"
+                      data-testid="stat-today-in"
+                    >
+                      +{stats.todayIn ?? 0} {t("dashboard.inbound")}
+                    </span>
+                    <span
+                      className="text-destructive"
+                      data-testid="stat-today-out"
+                    >
+                      −{stats.todayOut ?? 0} {t("dashboard.outbound")}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div className="space-y-2">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                      {t("dashboard.topCategories")}
+                    </p>
+                    {stats.topCategories && stats.topCategories.length > 0 ? (
+                      stats.topCategories.map((c) => {
+                        const max = Math.max(
+                          ...stats.topCategories!.map((x) => x.value),
+                          1,
+                        );
+                        return (
+                          <div key={c.name} className="space-y-1">
+                            <div className="flex justify-between text-sm">
+                              <span className="truncate">{c.name}</span>
+                              <span className="text-muted-foreground shrink-0 ml-2">
+                                {formatPrice(c.value)}
+                                {" · "}
+                                {c.itemCount}
+                              </span>
+                            </div>
+                            <div className="h-2 rounded bg-muted overflow-hidden">
+                              <div
+                                className="h-full bg-primary/70"
+                                style={{
+                                  width: `${Math.max(4, Math.round((c.value / max) * 100))}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {t("dashboard.noData")}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs uppercase tracking-wide text-muted-foreground">
+                      {t("dashboard.monthlyMovement")}
+                    </p>
+                    {stats.monthlyMovement &&
+                    stats.monthlyMovement.length > 0 ? (
+                      <ResponsiveContainer width="100%" height={160}>
+                        <RechartsBarChart data={stats.monthlyMovement}>
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="var(--border)"
+                            vertical={false}
+                          />
+                          <XAxis
+                            dataKey="month"
+                            tick={{
+                              fontSize: 11,
+                              fill: "var(--muted-foreground)",
+                            }}
+                            stroke="var(--border)"
+                          />
+                          <YAxis
+                            tick={{
+                              fontSize: 11,
+                              fill: "var(--muted-foreground)",
+                            }}
+                            stroke="var(--border)"
+                            width={32}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              background: "var(--card)",
+                              border: "1px solid var(--border)",
+                              borderRadius: 8,
+                              fontSize: 12,
+                            }}
+                            labelStyle={{ color: "var(--foreground)" }}
+                          />
+                          <Bar
+                            dataKey="in"
+                            name={t("dashboard.inbound")}
+                            fill="#22c55e"
+                            radius={[3, 3, 0, 0]}
+                          />
+                          <Bar
+                            dataKey="out"
+                            name={t("dashboard.outbound")}
+                            fill="#ef4444"
+                            radius={[3, 3, 0, 0]}
+                          />
+                        </RechartsBarChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {t("dashboard.noData")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
               <div className="lg:col-span-2 space-y-4">

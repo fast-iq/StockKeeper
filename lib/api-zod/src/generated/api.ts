@@ -918,7 +918,20 @@ export const GetDashboardStatsResponse = zod.object({
   "totalCategories": zod.int(),
   "totalQuantity": zod.int(),
   "lowStockItems": zod.int(),
-  "recentlyAdded": zod.int()
+  "recentlyAdded": zod.int(),
+  "totalValue": zod.number().optional(),
+  "todayIn": zod.int().optional(),
+  "todayOut": zod.int().optional(),
+  "topCategories": zod.array(zod.object({
+  "name": zod.string(),
+  "value": zod.number(),
+  "itemCount": zod.int()
+})).optional(),
+  "monthlyMovement": zod.array(zod.object({
+  "month": zod.string(),
+  "in": zod.int(),
+  "out": zod.int()
+})).optional()
 })
 
 
