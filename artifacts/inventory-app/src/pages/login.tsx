@@ -20,7 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Package2, Loader2 } from "lucide-react";
+import { Package2, Loader2, ShieldCheck } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Redirect } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -41,6 +41,10 @@ export default function LoginPage() {
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as
     string | undefined;
   const loginFormRef = useRef<HTMLFormElement>(null);
+  const [totpFor, setTotpFor] = useState<{
+    email: string;
+    password: string;
+  } | null>(null);
   const [googleButtonWidth, setGoogleButtonWidth] = useState(400);
 
   useEffect(() => {
@@ -75,6 +79,19 @@ export default function LoginPage() {
     return <Redirect to="/dashboard" />;
   }
 
+  const afterLogin = (data: { user: { language: string } }) => {
+    setTotpFor(null);
+    const lang = data.user.language;
+    if (lang === "ru" || lang === "en") {
+      setLanguage(lang);
+    }
+    toast({
+      title: t("auth.welcomeBack"),
+      description: t("auth.successLogin"),
+    });
+    setLocation("/dashboard");
+  };
+
   const handleLogin = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -84,21 +101,43 @@ export default function LoginPage() {
     loginMutation.mutate(
       { data: { email, password } },
       {
-        onSuccess: (data) => {
-          const lang = data.user.language;
-          if (lang === "ru" || lang === "en") {
-            setLanguage(lang);
-          }
-          toast({
-            title: t("auth.welcomeBack"),
-            description: t("auth.successLogin"),
-          });
-          setLocation("/dashboard");
-        },
+        onSuccess: afterLogin,
         onError: (err) => {
+          if (
+            (err.data as { code?: string } | undefined)?.code ===
+            "totp_required"
+          ) {
+            setTotpFor({ email, password });
+            return;
+          }
           toast({
             title: t("auth.loginFailed"),
             description: err.data?.error || t("auth.invalidCredentials"),
+            variant: "destructive",
+          });
+        },
+      },
+    );
+  };
+
+  const handleTotp = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!totpFor) return;
+    const code = (new FormData(e.currentTarget).get("code") as string) || "";
+    loginMutation.mutate(
+      {
+        data: {
+          email: totpFor.email,
+          password: totpFor.password,
+          code: code.trim(),
+        },
+      },
+      {
+        onSuccess: afterLogin,
+        onError: () => {
+          toast({
+            title: t("auth.loginFailed"),
+            description: t("auth.totpInvalid"),
             variant: "destructive",
           });
         },
@@ -191,90 +230,136 @@ export default function LoginPage() {
               <TabsTrigger value="register">{t("auth.register")}</TabsTrigger>
             </TabsList>
             <TabsContent value="login">
-              <form
-                ref={loginFormRef}
-                onSubmit={handleLogin}
-                className="space-y-4"
-              >
-                <div className="space-y-2">
-                  <Label htmlFor="email">{t("auth.email")}</Label>
-                  <Input
-                    id="email"
-                    name="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder={t("auth.emailPlaceholder")}
-                    required
+              {totpFor ? (
+                <form onSubmit={handleTotp} className="space-y-4">
+                  <div className="text-center space-y-1">
+                    <ShieldCheck className="w-8 h-8 mx-auto text-primary" />
+                    <p className="font-medium">{t("auth.totpTitle")}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("auth.totpHint")}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="totp-code">{t("auth.totpCode")}</Label>
+                    <Input
+                      id="totp-code"
+                      name="code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      pattern="[0-9]{6}"
+                      maxLength={6}
+                      required
+                      autoFocus
+                      placeholder="123456"
+                      disabled={loginMutation.isPending}
+                      className="bg-background/50 focus:bg-background text-center tracking-[0.5em] font-mono"
+                      data-testid="input-totp-code"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full font-medium"
                     disabled={loginMutation.isPending}
-                    className="bg-background/50 focus:bg-background"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">{t("auth.password")}</Label>
-                  <Input
-                    id="password"
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    disabled={loginMutation.isPending}
-                    className="bg-background/50 focus:bg-background"
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  className="w-full font-medium"
-                  disabled={loginMutation.isPending}
-                >
-                  {loginMutation.isPending ? (
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  ) : null}
-                  {t("auth.accessWorkspace")}
-                </Button>
-                <div className="text-center">
-                  <Link
-                    href="/forgot-password"
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                   >
-                    {t("auth.forgotPassword")}
-                  </Link>
-                </div>
-                {googleClientId ? (
-                  <>
-                    <div className="relative my-5">
-                      <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t border-border" />
-                      </div>
-                      <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-card px-3 text-muted-foreground">
-                          {t("auth.orContinueWith")}
-                        </span>
-                      </div>
-                    </div>
-                    <div
-                      className={`w-full ${googleLoginMutation.isPending ? "pointer-events-none opacity-60" : ""}`}
+                    {loginMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : null}
+                    {t("auth.totpSubmit")}
+                  </Button>
+                  <button
+                    type="button"
+                    className="w-full text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => setTotpFor(null)}
+                  >
+                    {t("auth.totpBack")}
+                  </button>
+                </form>
+              ) : (
+                <form
+                  ref={loginFormRef}
+                  onSubmit={handleLogin}
+                  className="space-y-4"
+                >
+                  <div className="space-y-2">
+                    <Label htmlFor="email">{t("auth.email")}</Label>
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      autoComplete="email"
+                      placeholder={t("auth.emailPlaceholder")}
+                      required
+                      disabled={loginMutation.isPending}
+                      className="bg-background/50 focus:bg-background"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password">{t("auth.password")}</Label>
+                    <Input
+                      id="password"
+                      name="password"
+                      type="password"
+                      autoComplete="current-password"
+                      required
+                      disabled={loginMutation.isPending}
+                      className="bg-background/50 focus:bg-background"
+                    />
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full font-medium"
+                    disabled={loginMutation.isPending}
+                  >
+                    {loginMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : null}
+                    {t("auth.accessWorkspace")}
+                  </Button>
+                  <div className="text-center">
+                    <Link
+                      href="/forgot-password"
+                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                     >
-                      <GoogleLogin
-                        onSuccess={(response) => {
-                          if (response.credential) {
-                            handleGoogleLogin(response.credential);
-                          }
-                        }}
-                        onError={() => {
-                          toast({
-                            title: t("auth.googleLoginFailed"),
-                            description: t("auth.googleLoginError"),
-                            variant: "destructive",
-                          });
-                        }}
-                        text="continue_with"
-                        shape="rectangular"
-                        width={googleButtonWidth}
-                      />
-                    </div>
-                  </>
-                ) : null}
-              </form>
+                      {t("auth.forgotPassword")}
+                    </Link>
+                  </div>
+                  {googleClientId ? (
+                    <>
+                      <div className="relative my-5">
+                        <div className="absolute inset-0 flex items-center">
+                          <span className="w-full border-t border-border" />
+                        </div>
+                        <div className="relative flex justify-center text-xs uppercase">
+                          <span className="bg-card px-3 text-muted-foreground">
+                            {t("auth.orContinueWith")}
+                          </span>
+                        </div>
+                      </div>
+                      <div
+                        className={`w-full ${googleLoginMutation.isPending ? "pointer-events-none opacity-60" : ""}`}
+                      >
+                        <GoogleLogin
+                          onSuccess={(response) => {
+                            if (response.credential) {
+                              handleGoogleLogin(response.credential);
+                            }
+                          }}
+                          onError={() => {
+                            toast({
+                              title: t("auth.googleLoginFailed"),
+                              description: t("auth.googleLoginError"),
+                              variant: "destructive",
+                            });
+                          }}
+                          text="continue_with"
+                          shape="rectangular"
+                          width={googleButtonWidth}
+                        />
+                      </div>
+                    </>
+                  ) : null}
+                </form>
+              )}
             </TabsContent>
             <TabsContent value="register">
               <form onSubmit={handleRegister} className="space-y-4">

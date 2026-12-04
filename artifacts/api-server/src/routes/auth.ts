@@ -11,11 +11,14 @@ import {
   ChangePasswordBody,
   ForgotPasswordBody,
   ResetPasswordBody,
+  EnableTotpBody,
+  DisableTotpBody,
 } from "@workspace/api-zod";
 import { requireAuth } from "../middlewares/auth";
 import { rateLimit } from "../middlewares/rate-limit";
 import { sendPasswordResetEmail } from "../services/email";
 import { resolveGoogleUser } from "../services/google-auth";
+import { generateTotpSecret, verifyTotp, otpauthUri } from "../services/totp";
 
 const router: IRouter = Router();
 const googleClient = new OAuth2Client();
@@ -47,6 +50,7 @@ function serializeUser(user: typeof usersTable.$inferSelect) {
     name: user.name,
     language: user.language,
     isAdmin: user.isAdmin,
+    totpEnabled: user.totpEnabled,
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -128,6 +132,17 @@ router.post(
       return;
     }
 
+    // 2FA (фича 12): при включённом TOTP сессия не заводится до верного кода.
+    if (user.totpEnabled) {
+      const code = typeof req.body?.code === "string" ? req.body.code : "";
+      if (!user.totpSecret || !verifyTotp(user.totpSecret, code)) {
+        res
+          .status(401)
+          .json({ error: "Two-factor code required", code: "totp_required" });
+        return;
+      }
+    }
+
     await regenerateSession(req);
     req.session.userId = user.id;
 
@@ -135,6 +150,102 @@ router.post(
       user: serializeUser(user),
       message: "Login successful",
     });
+  },
+);
+
+// --- Фича 12: 2FA TOTP (включается в настройках) ---
+// setup выдаёт новый секрет (2FA ещё выключен), enable включает его только
+// после подтверждения кода из приложения, disable требует текущий код.
+const TOTP_RATE_LIMIT = {
+  windowMs: 60_000,
+  max: 6,
+  key: (req: Request) => String(req.session.userId ?? req.ip ?? "unknown"),
+};
+
+router.post(
+  "/auth/totp/setup",
+  requireAuth,
+  rateLimit({ name: "totp-setup", ...TOTP_RATE_LIMIT }),
+  async (req, res): Promise<void> => {
+    const [user] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, req.session.userId!));
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    const secret = generateTotpSecret();
+    await db
+      .update(usersTable)
+      .set({ totpSecret: secret })
+      .where(eq(usersTable.id, user.id));
+    res.json({ secret, otpauthUri: otpauthUri(user.email, secret) });
+  },
+);
+
+router.post(
+  "/auth/totp/enable",
+  requireAuth,
+  rateLimit({ name: "totp-enable", ...TOTP_RATE_LIMIT }),
+  async (req, res): Promise<void> => {
+    const parsed = EnableTotpBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "A 6-digit code is required" });
+      return;
+    }
+    const [user] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, req.session.userId!));
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    if (!user.totpSecret) {
+      res.status(400).json({ error: "Start the setup first" });
+      return;
+    }
+    if (!verifyTotp(user.totpSecret, parsed.data.code)) {
+      res.status(400).json({ error: "Invalid code" });
+      return;
+    }
+    await db
+      .update(usersTable)
+      .set({ totpEnabled: true })
+      .where(eq(usersTable.id, user.id));
+    res.json({ totpEnabled: true });
+  },
+);
+
+router.post(
+  "/auth/totp/disable",
+  requireAuth,
+  rateLimit({ name: "totp-disable", ...TOTP_RATE_LIMIT }),
+  async (req, res): Promise<void> => {
+    const parsed = DisableTotpBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: "A 6-digit code is required" });
+      return;
+    }
+    const [user] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, req.session.userId!));
+    if (!user) {
+      res.status(401).json({ error: "Unauthorized" });
+      return;
+    }
+    // Отключать «вслепую» нельзя: нужен действующий код (или 400 без секрета).
+    if (!user.totpSecret || !verifyTotp(user.totpSecret, parsed.data.code)) {
+      res.status(400).json({ error: "Invalid code" });
+      return;
+    }
+    await db
+      .update(usersTable)
+      .set({ totpEnabled: false, totpSecret: null })
+      .where(eq(usersTable.id, user.id));
+    res.json({ totpEnabled: false });
   },
 );
 

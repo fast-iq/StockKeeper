@@ -3,6 +3,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { PriceDisplaySettings } from "@/components/PriceDisplaySettings";
 import { DataExchange } from "@/components/DataExchange";
 import { AndroidAppDownload } from "@/components/AndroidAppDownload";
+import { TotpSettings } from "@/components/TotpSettings";
 import { getGetMeQueryKey, useGetMe } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -415,6 +416,8 @@ export default function SettingsPage() {
             </div>
 
             <PriceDisplaySettings />
+
+            <TotpSettings />
 
             <DataExchange />
 

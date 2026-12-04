@@ -311,6 +311,67 @@ paths:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
 
+  /auth/totp/setup:
+    post:
+      operationId: setupTotp
+      tags: [auth]
+      summary: Generate a new TOTP secret (2FA stays off until enable)
+      responses:
+        "200":
+          description: Secret issued
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpSetupResponse"
+        "401":
+          description: Not authenticated
+
+  /auth/totp/enable:
+    post:
+      operationId: enableTotp
+      tags: [auth]
+      summary: Enable 2FA after confirming a valid code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TotpCodeBody"
+      responses:
+        "200":
+          description: 2FA enabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpStateResponse"
+        "400":
+          description: Invalid code
+        "401":
+          description: Not authenticated
+
+  /auth/totp/disable:
+    post:
+      operationId: disableTotp
+      tags: [auth]
+      summary: Disable 2FA (requires a valid current code)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TotpCodeBody"
+      responses:
+        "200":
+          description: 2FA disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpStateResponse"
+        "400":
+          description: Invalid code
+        "401":
+          description: Not authenticated
+
   /auth/me:
     get:
       operationId: getMe
@@ -1258,6 +1319,8 @@ components:
             - en
         isAdmin:
           type: boolean
+        totpEnabled:
+          type: boolean
         createdAt:
           type: string
       required:
@@ -1266,6 +1329,7 @@ components:
         - name
         - language
         - isAdmin
+        - totpEnabled
         - createdAt
 
     RegisterBody:
@@ -1289,9 +1353,41 @@ components:
           type: string
         password:
           type: string
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+          description: 6-digit TOTP code (required when 2FA is enabled)
       required:
         - email
         - password
+
+    TotpCodeBody:
+      type: object
+      properties:
+        code:
+          type: string
+          pattern: "^[0-9]{6}$"
+      required:
+        - code
+
+    TotpSetupResponse:
+      type: object
+      properties:
+        secret:
+          type: string
+        otpauthUri:
+          type: string
+      required:
+        - secret
+        - otpauthUri
+
+    TotpStateResponse:
+      type: object
+      properties:
+        totpEnabled:
+          type: boolean
+      required:
+        - totpEnabled
 
     GoogleLoginBody:
       type: object

@@ -254,6 +254,7 @@ export interface User {
   name: string;
   language: UserLanguage;
   isAdmin: boolean;
+  totpEnabled: boolean;
   createdAt: string;
 }
 
@@ -266,6 +267,25 @@ export interface RegisterBody {
 export interface LoginBody {
   email: string;
   password: string;
+  /**
+     * 6-digit TOTP code (required when 2FA is enabled)
+     * @pattern ^[0-9]{6}$
+     */
+  code?: string;
+}
+
+export interface TotpCodeBody {
+  /** @pattern ^[0-9]{6}$ */
+  code: string;
+}
+
+export interface TotpSetupResponse {
+  secret: string;
+  otpauthUri: string;
+}
+
+export interface TotpStateResponse {
+  totpEnabled: boolean;
 }
 
 export interface GoogleLoginBody {

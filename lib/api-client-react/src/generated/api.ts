@@ -53,6 +53,9 @@ import type {
   ShopInput,
   ShoppingListItem,
   SourceSearchResult,
+  TotpCodeBody,
+  TotpSetupResponse,
+  TotpStateResponse,
   TransferFileInput,
   TransferImportInput,
   TransferImportResult,
@@ -1255,6 +1258,222 @@ export const useLogout = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getLogoutMutationOptions(options));
+    }
+
+export const getSetupTotpUrl = () => {
+
+
+
+
+  return `/api/auth/totp/setup`
+}
+
+/**
+ * @summary Generate a new TOTP secret (2FA stays off until enable)
+ */
+export const setupTotp = async ( options?: Parameters<typeof customFetch>[1]): Promise<TotpSetupResponse> => {
+
+  return customFetch<TotpSetupResponse>(getSetupTotpUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getSetupTotpMutationKey = () => ['setupTotp'] as const;
+
+export const getSetupTotpMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setupTotp>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setupTotp>>, TError,void, TContext> => {
+
+const mutationKey = getSetupTotpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setupTotp>>, void> = () => {
+
+
+          return  setupTotp(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetupTotpMutationResult = NonNullable<Awaited<ReturnType<typeof setupTotp>>>
+
+    export type SetupTotpMutationError = ErrorType<void>
+
+
+    /** @summary Generate a new TOTP secret (2FA stays off until enable) */
+export const useSetupTotp = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setupTotp>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof setupTotp>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getSetupTotpMutationOptions(options));
+    }
+
+export const getEnableTotpUrl = () => {
+
+
+
+
+  return `/api/auth/totp/enable`
+}
+
+/**
+ * @summary Enable 2FA after confirming a valid code
+ */
+export const enableTotp = async (totpCodeBody: TotpCodeBody, options?: Parameters<typeof customFetch>[1]): Promise<TotpStateResponse> => {
+
+  return customFetch<TotpStateResponse>(getEnableTotpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(totpCodeBody)
+  }
+);}
+
+
+
+
+
+export const getEnableTotpMutationKey = () => ['enableTotp'] as const;
+
+export const getEnableTotpMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enableTotp>>, TError,EnableTotpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof enableTotp>>, TError,EnableTotpMutationVariables, TContext> => {
+
+const mutationKey = getEnableTotpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof enableTotp>>, EnableTotpMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  enableTotp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EnableTotpMutationResult = NonNullable<Awaited<ReturnType<typeof enableTotp>>>
+    export type EnableTotpMutationBody = BodyType<TotpCodeBody>
+    export type EnableTotpMutationError = ErrorType<void>
+    export type EnableTotpMutationVariables = {data: BodyType<TotpCodeBody>}
+
+    /** @summary Enable 2FA after confirming a valid code */
+export const useEnableTotp = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof enableTotp>>, TError,EnableTotpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof enableTotp>>,
+        TError,
+        EnableTotpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEnableTotpMutationOptions(options));
+    }
+
+export const getDisableTotpUrl = () => {
+
+
+
+
+  return `/api/auth/totp/disable`
+}
+
+/**
+ * @summary Disable 2FA (requires a valid current code)
+ */
+export const disableTotp = async (totpCodeBody: TotpCodeBody, options?: Parameters<typeof customFetch>[1]): Promise<TotpStateResponse> => {
+
+  return customFetch<TotpStateResponse>(getDisableTotpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(totpCodeBody)
+  }
+);}
+
+
+
+
+
+export const getDisableTotpMutationKey = () => ['disableTotp'] as const;
+
+export const getDisableTotpMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableTotp>>, TError,DisableTotpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disableTotp>>, TError,DisableTotpMutationVariables, TContext> => {
+
+const mutationKey = getDisableTotpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disableTotp>>, DisableTotpMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  disableTotp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisableTotpMutationResult = NonNullable<Awaited<ReturnType<typeof disableTotp>>>
+    export type DisableTotpMutationBody = BodyType<TotpCodeBody>
+    export type DisableTotpMutationError = ErrorType<void>
+    export type DisableTotpMutationVariables = {data: BodyType<TotpCodeBody>}
+
+    /** @summary Disable 2FA (requires a valid current code) */
+export const useDisableTotp = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableTotp>>, TError,DisableTotpMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof disableTotp>>,
+        TError,
+        DisableTotpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDisableTotpMutationOptions(options));
     }
 
 export const getGetMeUrl = () => {

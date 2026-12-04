@@ -13,5 +13,6 @@ export interface User {
   name: string;
   language: UserLanguage;
   isAdmin: boolean;
+  totpEnabled: boolean;
   createdAt: string;
 }

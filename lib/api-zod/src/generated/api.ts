@@ -450,6 +450,7 @@ export const RegisterResponse = zod.object({
   "name": zod.string(),
   "language": zod.enum(['auto', 'ru', 'en']),
   "isAdmin": zod.boolean(),
+  "totpEnabled": zod.boolean(),
   "createdAt": zod.string()
 }),
   "message": zod.string()
@@ -459,9 +460,13 @@ export const RegisterResponse = zod.object({
 /**
  * @summary Login
  */
+export const loginBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
 export const LoginBody = zod.object({
   "email": zod.string(),
-  "password": zod.string()
+  "password": zod.string(),
+  "code": zod.string().regex(loginBodyCodeRegExp).optional().describe('6-digit TOTP code (required when 2FA is enabled)')
 })
 
 export const LoginResponse = zod.object({
@@ -471,6 +476,7 @@ export const LoginResponse = zod.object({
   "name": zod.string(),
   "language": zod.enum(['auto', 'ru', 'en']),
   "isAdmin": zod.boolean(),
+  "totpEnabled": zod.boolean(),
   "createdAt": zod.string()
 }),
   "message": zod.string()
@@ -495,6 +501,7 @@ export const GoogleLoginResponse = zod.object({
   "name": zod.string(),
   "language": zod.enum(['auto', 'ru', 'en']),
   "isAdmin": zod.boolean(),
+  "totpEnabled": zod.boolean(),
   "createdAt": zod.string()
 }),
   "message": zod.string()
@@ -510,6 +517,45 @@ export const LogoutResponse = zod.object({
 
 
 /**
+ * @summary Generate a new TOTP secret (2FA stays off until enable)
+ */
+export const SetupTotpResponse = zod.object({
+  "secret": zod.string(),
+  "otpauthUri": zod.string()
+})
+
+
+/**
+ * @summary Enable 2FA after confirming a valid code
+ */
+export const enableTotpBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const EnableTotpBody = zod.object({
+  "code": zod.string().regex(enableTotpBodyCodeRegExp)
+})
+
+export const EnableTotpResponse = zod.object({
+  "totpEnabled": zod.boolean()
+})
+
+
+/**
+ * @summary Disable 2FA (requires a valid current code)
+ */
+export const disableTotpBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const DisableTotpBody = zod.object({
+  "code": zod.string().regex(disableTotpBodyCodeRegExp)
+})
+
+export const DisableTotpResponse = zod.object({
+  "totpEnabled": zod.boolean()
+})
+
+
+/**
  * @summary Get current user
  */
 export const GetMeResponse = zod.object({
@@ -518,6 +564,7 @@ export const GetMeResponse = zod.object({
   "name": zod.string(),
   "language": zod.enum(['auto', 'ru', 'en']),
   "isAdmin": zod.boolean(),
+  "totpEnabled": zod.boolean(),
   "createdAt": zod.string()
 })
 

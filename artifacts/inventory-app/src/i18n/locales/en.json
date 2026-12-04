@@ -48,6 +48,12 @@
     "welcomeBack": "Welcome back",
     "successLogin": "Successfully logged in.",
     "loginFailed": "Login failed",
+    "totpTitle": "Two-factor authentication",
+    "totpHint": "Enter the 6-digit code from your authenticator app",
+    "totpCode": "Verification code",
+    "totpSubmit": "Verify",
+    "totpBack": "Use another account",
+    "totpInvalid": "Invalid or expired code",
     "invalidCredentials": "Invalid credentials",
     "accountCreated": "Account created",
     "successRegister": "Successfully registered and logged in.",
@@ -489,5 +495,19 @@
     "fromDevice": "Photo from device",
     "failed": "Upload failed",
     "tooLarge": "Image larger than 4 MiB"
+  },
+  "totp": {
+    "title": "Two-factor authentication (2FA)",
+    "description": "When enabled, password sign-in also requires a one-time code from your authenticator app (Google Authenticator, Aegis, etc.). Google sign-in is unaffected.",
+    "enable": "Turn on 2FA",
+    "confirmEnable": "Verify code and enable",
+    "disable": "Turn off 2FA",
+    "codeLabel": "Code from your app",
+    "secretLabel": "Enter this key in your authenticator app:",
+    "orOpen": "Or open this link on your phone:",
+    "copy": "Copy key",
+    "cancel": "Cancel",
+    "invalidCode": "Invalid code",
+    "setupFailed": "Could not start 2FA setup"
   }
 }
