@@ -153,6 +153,121 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Мажорные обновления пакетов — по одному с прогоном (04.12.2026)
+
+- **Принято и GATE-OK (полный прогон после каждого):** react-resizable-panels 2→4
+  (обёртки `ui/resizable.tsx` в обоих приложениях адаптированы: `PanelGroup→Group`,
+  `PanelResizeHandle→Separator`; нигде не используются — рантайм-риска нет),
+  date-fns 3→4, pino 9→10 + pino-http 10→11, framer-motion 12→14, lucide-react 0.545→1.86
+  (ни одного несовпадения имён иконок), @hookform/resolvers 3→7 (кода-потребителя нет),
+  i18next 26→27 + react-i18next 17→18, **@zxing/library 0.21→0.23 + @zxing/browser 0.1→0.2**
+  (подтверждено не только гейтом: браузерная регрессия `test:barcode` на embedded-Postgres —
+  реальные EAN-13 кадры с камеры, 1 pass / 0 fail), **vite 7→8.4.1 + @vitejs/plugin-react 5→6**
+  (тот же браузерный прогон зелёный — vite-харнес теста совместим), TypeScript 5.9→**6.0.3**.
+- **Отложено с конкретными причинами (не «на всякий случай»):**
+  - **TypeScript 7.0.2** — typescript-eslint 8.74 (актуальный) peer `>=4.8.4 <6.1.0`:
+    линт-тулчейн не поддерживает Go-tsc, `pnpm lint` (CI-гейт) сломается. Вернуться, когда
+    typescript-eslint объявит поддержку TS7.
+  - **capacitor 8→9** — у `@capacitor-mlkit/barcode-scanning` нет линейки 9.x
+    (native-плагин v8 API под Capacitor 9 не соберётся → APK потеряет сканер). Ждать mlkit 9.x;
+    до тех пор пин 8.5.2 не снимать (см. также «Фаза 2»). `@capacitor/android` после этого —
+    заодно с core/cli.
+  - **react-day-picker 9→10 и recharts 2→3** — оба только через shadcn-обёртки
+    (`ui/calendar.tsx`, `ui/chart.tsx`), **никем не импортируемые** (проверено grep'ом):
+    v10 меняет схему `classNames`, v3 — типы Tooltip. Переписывать ~500 строк мёртвого
+    UI-каркаса без потребителей — риск без выгоды; обновлять вместе с перегенерацией
+    обёрток shadcn в момент реального использования.
+- **Порядок откатов:** откатывал точечно `pnpm update -r 'pkg@<старая>'`, не трогая
+  соседние обновления батча.
+- **Побочные файлы батча (нормальны, коммитить):** `login.tsx` — ретрайт prettier 3.10
+  (union в `as`), `android/capacitor.settings.gradle` — путь pnpm-хеша от `cap sync`
+  (8.2.1→8.2.2; CI делает свой sync).
+- **Итоговый гейт после всех мажоров:** format:check ✓, lint 0/0 ✓, typecheck ✓,
+  test 6×fail 0 ✓, build ✓, audit 0 ✓, frozen-lockfile ✓ + браузерный barcode-сценарий ✓.
+
+### Пакетные обновления зависимостей (04.12.2026)
+
+- **`pnpm outdated` показал**: все ~86 зависимостей репо запинены **точными версиями** —
+  «обновлений в рамках диапазонов» нет вообще, любое обновление = правка package.json
+  (так оставил бы и Dependabot — он пишет точные bumps).
+- **Обновлено пакетно в пределах текущего major** (55+ пакетов): весь Radix, react/react-dom
+  19.1→19.3, @tanstack/react-query, tailwind + oxide-стек, eslint 10.11→10.16 +
+  typescript-eslint/prettier/globals, express 5.3, pg + @types/pg 8.23, drizzle-orm/kit (patch),
+  nodemailer, google-auth-library, wouter, react-hook-form, tsx, playwright 1.65, mlkit 8.2.2 и др.
+  Удалён **deprecated-стаб `@types/bcryptjs`** (bcryptjs ^3 носит свои типы).
+- **Яма, в которую это завело**: `@types/pg` 8.23.1 у приложения и 8.18.0 из собственного
+  дерева `drizzle-orm` → TS2322 (несовместимые `Pool`) в `app.ts`. Фикс — **global override
+  `"@types/pg": "8.23.1"`** в `pnpm-workspace.yaml` (один тип-пакет на всё дерево).
+  Любые будущие расхождения `@types/*` между workspace и transitive-деревьями чинить так же,
+  не понижая приложение.
+- **Отложены на отдельные задачи (majors)**: vite 7→8 (+@vitejs/plugin-react 6), TypeScript
+  5→7, capacitor 8→9 (пин задокументирован: tracked `android/`, minimumReleaseAge),
+  i18next 26→27 + react-i18next 17→18, recharts 2→3, framer-motion 12→14, date-fns 3→4,
+  pino 9→10 (+pino-http/thread-stream), lucide-react 1.x (переименования иконок),
+  @hookform/resolvers 3→7, react-day-picker 10, react-resizable-panels 4, chokidar 6,
+  @zxing/* (затрагивает сканер — только с прогоном `test:barcode`).
+  Проверять поштучно, с полным прогоном после каждого.
+- **Проверки после батча**: typecheck ✓, build ✓, test (6 наборов, fail 0) ✓, audit —
+  `No known vulnerabilities found` ✓, lint 0/0 ✓, `install --frozen-lockfile` ✓,
+  `git diff --check` ✓. Peer-предупреждение `esbuild-plugin-pino` (esbuild 0.28 вне диапазона)
+  — существовало и до обновления, ни на что не влияет.
+
+### Усиление CI + аудит зависимостей (04.12.2026, перенос практик из awg-easy)
+
+- **SHA-пины экшенов**: все `uses:` во всех workflow запинены по коммит-SHA с комментарием
+  тега (`owner/repo@<sha> # vN`) — защита от подмены тега; Dependabot продолжает обновлять
+  закреплённые экшены, пока тег в комментарии. Новые `uses:` добавлять так же
+  (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`).
+- **Новый `scorecard.yml`**: OpenSSF Scorecard (ossf/scorecard-action v2.4.3) — push в main +
+  понедельнично + branch_protection_rule; SARIF в Security tab, `publish_results: true`.
+  Guard `repository_owner == 'fast-iq'` (инвариант 12) сохранён, runs-on ubuntu-24.04.
+- **`docker-publish.yml`: job `scan` — гейт перед `publish`** (`publish: needs: scan`):
+  собирает api/web образы локально (`load: true`, без push) с теми же gha-cache scope'ами,
+  затем `trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1
+--ignorefile .trivyignore` (версия trivy пинится v0.76.2 прямым релизным tar.gz, без
+  trivy-action) + генерация CycloneDX SBOM (артефакт `sboms`, 30 дней). В `.trivyignore`
+  допустимы **только явные CVE ID** (regex-строки trivy молча игнорирует).
+- **`ci.yml`: job `knip`** (unused code/deps) — `continue-on-error: true` (не блокирует CI,
+  baseline в `knip.json` пока минимальный), `needs: lint`. Скрипт `pnpm run knip`.
+  **На этой Linux-машине knip не запускается**: CPU без AVX2 → oxc-parser SIGILL
+  (v13 CI-раннеры поддерживают AVX2 — проверять только в CI).
+- **Аудит-зависимости (было 28: 1 critical/20 high/7 moderate → `No known vulnerabilities
+found`)**: advisories новые (опубликованы после октябрьского аудита), в knip вины нет —
+  всё шло из `@capacitor/cli` (tar/glob/uuid), `eslint`/`typescript-eslint`/`orval>typedoc`
+  (minimatch), `cross-spawn`, `i18next`. Фиксы: `pnpm update i18next` (в majоре 26) +
+  overrides в `pnpm-workspace.yaml`: `xcode>uuid=11.1.1` (тот же CJS-совместимый пин, что
+  `exceljs>uuid`), `@capacitor/cli>tar=^8.0.2`, `rimraf>glob=^14.0.7`, `cross-spawn=^7.1.2`,
+  `eslint>minimatch`/`@eslint/config-array>minimatch`/`@typescript-eslint/typescript-estree>minimatch`/
+  `typedoc>minimatch` = `^11.0.10`. **Селекторы pnpm — максимум 2 сегмента** (`a>b`), трёхсегментные
+  (`a>b>c`) падают `ERR_PNPM_INVALID_SELECTOR` — скоупить по ближнему родителю.
+  Совместимость проверена локально: `cap sync android` OK, lint 0/0 OK, codegen orval —
+  нулевой diff, полный прогон (format/lint/typecheck/test 6×fail 0/build/frozen-lockfile) — OK.
+
+### Раздел «Единицы измерения» в UI (04.12.2026)
+
+- **Проблема**: таблица `units` и API `GET/POST/DELETE /units` были, единицы выбирались
+  в карточке товара, но в UI не было раздела для их добавления/исправления — пользователь
+  не мог завести свою единицу (грамм, литр…) вне «шт».
+- **API**: `PATCH /units/:id` (`artifacts/api-server/src/routes/units.ts`) — по образцу
+  locations: `WHERE id AND userId = текущий` (инвариант 2), глобальные единицы
+  (`userId IS NULL`) для правки/удаления недоступны всем (404). 400 без `name`/`symbol`.
+  Openapi-спека не затрагивается: страница, как и `locations.tsx`, ходит сырым `fetch`
+  (кодоген не нужен — `/units` в спеке нет).
+- **UI**: `pages/units.tsx` — страница по образцу `locations.tsx` (список, inline-форма
+  создания/редактирования, удаление с confirm), но полностью на i18n (`units.*`, ru/en;
+  в отличие от легаси-русского locations). Стандартные единицы помечены бейджем
+  «стандартная», кнопки правки/удаления для них disabled с подсказкой. Роут `/units`
+  в `App.tsx`, пункт «Единицы измерения» (иконка `Ruler`) в `navItems` Sidebar — виден
+  в desktop-панели и мобильном drawer (в нижнюю панель из 5 кнопок не добавлен, как и
+  «Места хранения»). В `item-new.tsx` и `item-detail.tsx` под селектом единицы — ссылка
+  «Настроить единицы» → `/units`.
+- **Удаление** занятой единицы безопасно: `items.unit_id` → FK `onDelete: "set null"`,
+  товар теряет привязку, но не удаляется (как с местами хранения).
+- **Проверки (Linux, pnpm 10.34.6 из `packageManager`)**: format:check ✓, lint 0/0 ✓,
+  typecheck ✓, test (google-auth 7 + transfer 23 + 2 + 6 + sources 22 + 3, fail 0) ✓,
+  build всех пакетов ✓, `git diff --check` ✓. Браузерный E2E-сценарий для единиц не
+  добавлялся (стенд `test:browser` требует `TRANSFER_TEST_DATABASE_URL`).
+
 ### Фаза 2: APK через Capacitor (07.10.2026)
 
 - **Решение пользователя**: debug-подпись, сборка APK в GitHub Actions (Java локально нет),

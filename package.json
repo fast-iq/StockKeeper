@@ -12,18 +12,20 @@
     "test:integration": "pnpm --filter @workspace/api-server run test:data-transfer:integration",
     "test:browser": "pnpm --filter @workspace/inventory-app run test:data-exchange",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "knip": "knip"
   },
   "private": true,
   "packageManager": "pnpm@10.34.6",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.11.0",
-    "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-security": "^4.2.0",
-    "globals": "^17.13.0",
-    "prettier": "^3.8.1",
-    "typescript": "~5.9.2",
-    "typescript-eslint": "^8.71.0"
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-security": "^4.2.1",
+    "globals": "^17.15.0",
+    "knip": "^6.50.0",
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0"
   }
 }

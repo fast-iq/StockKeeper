@@ -9,6 +9,6 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "tsx": "catalog:"
+    "tsx": "4.23.15"
   }
 }

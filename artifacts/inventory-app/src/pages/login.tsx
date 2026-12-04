@@ -39,8 +39,7 @@ export default function LoginPage() {
   const registerMutation = useRegister();
   const googleLoginMutation = useGoogleLogin();
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as
-    | string
-    | undefined;
+    string | undefined;
   const loginFormRef = useRef<HTMLFormElement>(null);
   const [googleButtonWidth, setGoogleButtonWidth] = useState(400);
 
