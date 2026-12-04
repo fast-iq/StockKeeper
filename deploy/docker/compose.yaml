@@ -21,6 +21,9 @@ services:
       SMTP_USER: "${SMTP_USER:-}"
       SMTP_PASS: "${SMTP_PASS:-}"
       SMTP_FROM: "${SMTP_FROM:-}"
+      UPLOADS_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
     extra_hosts:
       - "host.docker.internal:host-gateway"
     expose:
@@ -52,3 +55,4 @@ services:
 volumes:
   caddy_data:
   caddy_config:
+  uploads:

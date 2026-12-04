@@ -22,6 +22,7 @@ import {
 import { TagInput } from "@/components/ui/tag-input";
 import { SourceSearch } from "@/components/SourceSearch";
 import { usePhotoPreview } from "@/components/ItemThumb";
+import { PhotoUploadButton } from "@/components/PhotoUploadButton";
 import { Package, ArrowLeft, Save, Loader2, Image, Copy } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
@@ -480,6 +481,11 @@ function NewItemForm({
                     </span>
                   </div>
                 )}
+                <div className="pt-2">
+                  <PhotoUploadButton
+                    onUploaded={(url) => setPhotoPreview(url)}
+                  />
+                </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="notes">{t("itemNew.extendedNotes")}</Label>

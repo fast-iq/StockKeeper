@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ItemPrices } from "@/components/ItemPrices";
+import { PhotoUploadButton } from "@/components/PhotoUploadButton";
 import {
   ItemEventTimeline,
   itemEventsQueryKey,
@@ -830,6 +831,11 @@ export default function ItemDetailPage() {
                         <p className="text-xs text-muted-foreground">
                           {t("itemNew.photoHint")}
                         </p>
+                        <div>
+                          <PhotoUploadButton
+                            onUploaded={(url) => setPhotoPreview(url)}
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>

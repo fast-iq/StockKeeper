@@ -472,5 +472,10 @@
     "moveBtn": "Move",
     "pickTarget": "Pick the target location",
     "moveFailed": "Move failed"
+  },
+  "photo": {
+    "fromDevice": "Photo from device",
+    "failed": "Upload failed",
+    "tooLarge": "Image larger than 4 MiB"
   }
 }

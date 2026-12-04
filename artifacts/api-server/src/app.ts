@@ -83,6 +83,8 @@ app.use(
 );
 // Transfer files are transient request data, not persisted uploads.
 app.use("/api/data", express.json({ limit: "8mb" }));
+// Photo uploads: base64 of a 4 MiB image exceeds the default JSON limit.
+app.use("/api/uploads", express.json({ limit: "6mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

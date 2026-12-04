@@ -9,7 +9,10 @@ const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
 // plain http, which an https page would refuse to load.
 export function photoSrc(url?: string | null): string | null {
   const trimmed = url?.trim();
-  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return null;
+  if (!trimmed) return null;
+  // Загруженные на сервер фото лежат под /api/uploads — отдаём как есть.
+  if (trimmed.startsWith("/api/uploads/")) return `${BASE}${trimmed}`;
+  if (!/^https?:\/\//i.test(trimmed)) return null;
   return `${BASE}/api/data-sources/photo?url=${encodeURIComponent(trimmed)}`;
 }
 

@@ -26,6 +26,10 @@ ENV PORT=8080
 COPY --from=build --chown=node:node /runtime/ ./
 COPY --from=build --chown=node:node /workspace/artifacts/api-server/dist ./dist
 
+# Uploaded photos live on a named volume (see compose.yaml); the mount point
+# must exist and be writable by node or the volume inherits root ownership.
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
+
 USER node
 EXPOSE 8080
 
