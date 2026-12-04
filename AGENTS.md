@@ -170,10 +170,13 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   `Dockerfile.web` (`caddy:2-alpine`): `apk update && apk upgrade`.
 - **Второй прогон гейта**: web-образ — алпийские пакеты чистые, но 1 HIGH в самом `/usr/bin/caddy`
   (gobinary-скан: `golang.org/x/net v0.60.0`, CVE-2026-78661; фикс 0.62.0 есть только в master caddy,
-  в релизе v2.11.9 — нет). Решение: в `Dockerfile.web` добавлена сборочная стадия `golang:1.26-alpine`
+  в релизе v2.11.9 — нет). Решение: в `Dockerfile.web` добавлена сборочная стадия `golang:<stable>-alpine`
   — клон caddy `ARG CADDY_VERSION=v2.11.9` + `go get golang.org/x/net@v0.62.0` + статическая сборка,
   бинарь подменяется в runtime. Когда релизный caddy понесёт x/net ≥0.62 — стадию удалить,
   `CADDY_VERSION` поднимать вместе с тегом базового образа. `.trivyignore` для этого не использовать.
+  **Пин Go держать на последней стабильной (сейчас `1.27.4-alpine`):** Go сам источник CVE в gobinary-скане,
+  поднимать точечно при выходе новых минорок/патчей (теги смотреть в Docker Hub `library/golang`).
+  Требование caddy v2.11.9: go ≥ 1.26 (`GOTOOLCHAIN=local` в образе — свежий тег обязателен).
 - **Knip (первый прогон)**: помечает зависимости из `pnpm-workspace.yaml` catalog как unused
   (`catalog:`-ссылки не понимает). В `knip.json` исключены проверки зависимостей
   (`exclude: [dependencies, devDependencies, peerDependencies, optionalDependencies]`),

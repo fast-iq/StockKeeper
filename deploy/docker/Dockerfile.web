@@ -18,7 +18,7 @@ RUN corepack pnpm --filter @workspace/inventory-app run build
 # Rebuild the same caddy version with the patched x/net so the Trivy gate stays
 # honestly green. When the pinned base caddy release carries x/net >= 0.62.0,
 # delete this stage and bump CADDY_VERSION together with the base tag.
-FROM golang:1.26-alpine AS caddybuild
+FROM golang:1.27.4-alpine AS caddybuild
 ARG CADDY_VERSION=v2.11.9
 RUN apk add --no-cache git \
   && git clone --depth 1 --branch ${CADDY_VERSION} https://github.com/caddyserver/caddy /src \
