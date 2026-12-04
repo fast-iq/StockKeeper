@@ -153,6 +153,60 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Пакет фич инвентаря 1–9 + 12 (04.12.2026, ветка feature/inventory-11)
+
+- **№1 журнал операций (`c0d9103`)**: миграция `0002_inventory_features.sql` (таблица
+  `item_events` + 2 индекса, `items.min_quantity`, `users.totp_secret/totp_enabled`),
+  `services/item-events.ts` (`recordItemEvent` — best-effort: try/catch+logger.error,
+  журнал НЕ ломает бизнес-операцию), запись create/adjust/price/move из items.ts
+  (before-снимок в PATCH), `GET /item-events?itemId&limit` (чужой товар → 404), лента
+  `ItemEventTimeline.tsx` в карточке. **Инвариант кэшей**: все мутации количества/цены/места
+  инвалидируют и `itemEventsQueryKey` (экспорт из ItemEventTimeline.tsx).
+- **№2 приход/списание (`b9361fc`)**: `POST /items/:id/adjust {delta,reason?}` — транзакция с
+  `FOR KEY SHARE`, остаток не уходит в минус (400 «Insufficient stock for write-off»), виджет
+  в карточке. Типы событий: create|in|out|adjust|move|price|purchase.
+- **№3 мин-остаток + покупка (`b0465a7`)**: `minQuantity` (спека→codegen→форма→бейдж «мало»
+  в списке; lowStock дашборда = `quantity <= COALESCE(min_quantity, 2)`),
+  `POST /shopping-list/:id/purchase` — зачисление в остаток + checked + событие purchase.
+  **Ловушка**: новые поля items обязательны и в serializeItem, и в обоих SELECT'ах list-эндпоинта.
+- **№5 цена из источника (`1fb5956`)**: `POST /items/:id/refresh-price {sourceId}` — поиск по
+  sku→barcode→name через searchDataSource (SSRF-гард инварианта 23), первая цена → карточка +
+  точка в `item_prices` (магазин = имя источника, создаётся автоматически; одна точка на
+  товар+магазин+день) + событие price. Без цены → 200 `{updated:false, sourceError}`.
+  Кнопка «Обновить цену» в SourceSearch. Еженедельный автопропуск не делался (krepika банит
+  IP VPS — см. прошлые сессии).
+- **№6 дашборд (`fa6f090`)**: `/dashboard/stats` += totalValue (Σ price×qty), todayIn/Out
+  (суммы delta событий за день, move исключён), topCategories (топ-5 по стоимости),
+  monthlyMovement (6 мес). UI: панель «Аналитика склада» + recharts BarChart (первое живое
+  потребление recharts вне мёртвых shadcn-обёрток).
+- **№7 график цен (`e49a11f`)**: LineChart истории `item_prices` по магазинам + «где дешевле»
+  (по последним ценам) в ItemPrices.
+- **№8 перемещение мест→место**: `POST /items/:id/move {toLocationId,quantity?,reason?}` —
+  полное = переезд карточки; частичное = «близнец» по name+sku в месте-приёмнике (merge при
+  повторе); move в то же место запрещено (иначе self-merge). Журнал −N/+N с именами мест.
+- **№9 фото с устройства (`212fff8`)**: `POST /api/uploads` (dataURL JSON ≤4 МиБ, magic-bytes
+  JPEG/PNG/GIF/WebP, имена — 160-бит хеши `^[a-f0-9]{40}\.(jpg|png|gif|webp)$`), отдача
+  `GET /api/uploads/:name` под requireAuth потоком (`createReadStream().pipe(res)` — sendFile
+  внутри приложения давал 404, не использовать). **Volume**: `uploads:/app/uploads` в
+  compose.yaml + mkdir/chown node в Dockerfile.api — иначе загрузкам не пережить пересоздание
+  контейнера. `photoSrc()` отдаёт `/api/uploads/*` напрямую (mixed content/403 не касаются).
+  eslint: file-scoped disable `security/detect-non-literal-fs-filename` в uploads.ts (whitelist).
+- **№12 2FA TOTP (`1a8d42d`)**: `services/totp.ts` — RFC 6238 на node crypto (без otplib;
+  тест RFC-векторов: 6-значный код = `mod 10^6`, НЕ срез 8-значного). `POST /auth/totp/setup`
+  (выдача секрета, 2FA ещё выключен) / `enable` (только с верным кодом) / `disable` (требует
+  текущий код). Login при `totpEnabled`: без кода/неверный → 401 `{code:"totp_required"}`,
+  сессия не заводится (regenerate ПОСЛЕ проверки, инвариант 5 сохранён). UI: тумблер-секция
+  `TotpSettings` в настройках + TOTP-форма на логине; Google-вход не затронут. Spec:
+  User.totpEnabled required, LoginBody.code (pattern 6 цифр), orval генерирует body-схемы
+  как `EnableTotpBody/DisableTotpBody` (по operationId), НЕ по имени $ref-схемы.
+- **Проверки**: живые пробы на embedded-Postgres (scratch pgtest) — probe2 14/14 (журнал+adjust),
+  probe3 12/12 (мин-остаток+покупка), probe4 17/17 (move), probe5 7/7 (uploads),
+  probe6 12/12 (refresh-price, живой krepika), probe7 9/9 (аналитика), probe8 14/14 (2FA-цикл
+  с независимой RFC-реализацией кода + проверка, что повёрнутый login-кодом сессии
+  аутентифицирует /auth/me). GATE-OK: format:check ✓, lint 0/0 ✓, typecheck 0 ✓,
+  test (google-auth 7 + transfer 23/2/6 + sources 22 + migrations 3, fail 0) ✓, build ✓,
+  audit 0 ✓.
+
 ### Рассинхрон количества «список → карточка» (04.12.2026)
 
 - **Проблема**: +/− в списке меняли количество на сервере, но карточка товара показывала
