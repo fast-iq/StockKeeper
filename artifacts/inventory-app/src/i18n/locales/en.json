@@ -193,7 +193,8 @@
     "itemNotFound": "Item not found.",
     "itemUpdated": "Item updated successfully",
     "updateFailed": "Update failed",
-    "failedQuantity": "Failed to update quantity"
+    "failedQuantity": "Failed to update quantity",
+    "quantityLabel": "Quantity"
   },
   "admin": {
     "title": "ADMIN PANEL",

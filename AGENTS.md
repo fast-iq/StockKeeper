@@ -153,6 +153,27 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Количество в форме карточки товара + проверка krepika (04.12.2026)
+
+- **Проблема**: в форме редактирования карточки поля «Количество» не было вовсе (только ±
+  в боковой панели), правки количества «не сохранялись» — пользователь не видел, где менять.
+- **Фикс**: `pages/item-detail.tsx` — controlled-поле `qtyText` (синхронизировано с
+  ±-панелью в обе стороны: `handleQuantityUpdate`, инициализация, откат на onError),
+  валидация при submit как в `item-new` (integer, 0…2147483647, тост `itemNew.quantityNotInteger`),
+  `quantity` добавлен в тело PATCH (partial-обновление, сервер валидирует `quantityError`).
+  Поле в блоке «Логистика» после цены. i18n: новый ключ `itemDetail.quantityLabel` (ru/en).
+- **Сервер проверен живой пробой** (embedded-postgres beta.20 + собранный dist, scratch
+  `pgtest/probe.mjs`): PATCH `{quantity:7}` → 200/GET=7; `{quantity:2.5}` → 400 без порчи
+  значения. **Важно про пробу**: startup-миграции в API выполняются ТОЛЬКО при
+  `NODE_ENV=production` (+`EXTERNAL_DB_URL`) — для dev/теста схему надо применять вручную
+  (в embedded-дистрибутиве нет `psql` — прогонять SQL через `pg.Client` простым query()).
+- **krepika проверен на живом HTML** (`/search/?query=…`, 04.12): новые ссылки
+  `https://www.krepika.ru/catalog/itempage/<id>/` корректно извлекаются `htmlRowResults`
+  (title/price/url + фото из `rel="/img_catalog/<id>.jpg"`). Файл `img_catalog/62754.jpg`
+  отдаёт 404 у самой krepika — соседний снимок из строки, это не наш баг. **Кода фикс не требует** —
+  если у пользователя krepika «не работает», причина в СТАРОМ билде на проде (см. ниже про деплой).
+- **Проверки**: полный гейт (format/lint 0-0/typecheck/test 6×fail 0/build/audit 0/diff) — GATE-OK.
+
 ### Санитария security-алертов + мелкие обновления (04.12.2026)
 
 - **CodeQL (7 открытых → 0)**: все закрыты как обоснованные FP/dismissed через API

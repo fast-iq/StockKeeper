@@ -124,6 +124,7 @@ export default function ItemDetailPage() {
   const flatCategories = categories ? flattenCategories(categories) : [];
 
   const [quantity, setQuantity] = useState<number>(0);
+  const [qtyText, setQtyText] = useState<string>("0");
   const [photoPreview, setPhotoPreview] = useState<string>("");
   const previewSrc = usePhotoPreview(photoPreview);
   const initRef = useRef(false);
@@ -131,6 +132,7 @@ export default function ItemDetailPage() {
   useEffect(() => {
     if (item && !initRef.current) {
       setQuantity(item.quantity);
+      setQtyText(String(item.quantity));
       setPhotoPreview(item.photoUrl || "");
       initRef.current = true;
     }
@@ -139,6 +141,7 @@ export default function ItemDetailPage() {
   const handleQuantityUpdate = (newQty: number) => {
     if (newQty < 0) return;
     setQuantity(newQty);
+    setQtyText(String(newQty));
 
     queryClient.setQueryData<Item>(getGetItemQueryKey(id), (old) =>
       old ? { ...old, quantity: newQty } : old,
@@ -156,6 +159,7 @@ export default function ItemDetailPage() {
             variant: "destructive",
           });
           setQuantity(item?.quantity || 0);
+          setQtyText(String(item?.quantity || 0));
           queryClient.invalidateQueries({ queryKey: getGetItemQueryKey(id) });
         },
       },
@@ -179,11 +183,27 @@ export default function ItemDetailPage() {
     const unitIdVal = formData.get("unitId");
     const locationIdVal = formData.get("locationId");
 
+    const quantityNum = Number(qtyText);
+    if (
+      qtyText.trim() === "" ||
+      !Number.isInteger(quantityNum) ||
+      quantityNum < 0 ||
+      quantityNum > 2147483647
+    ) {
+      toast({
+        title: t("itemDetail.quantityLabel"),
+        description: t("itemNew.quantityNotInteger"),
+        variant: "destructive",
+      });
+      return;
+    }
+
     const data = {
       name: formData.get("name") as string,
       description: (formData.get("description") as string) || null,
       photoUrl: (formData.get("photoUrl") as string) || null,
       price: parsedPrice.value,
+      quantity: quantityNum,
       unitId: unitIdVal && unitIdVal !== "none" ? Number(unitIdVal) : null,
       locationId:
         locationIdVal && locationIdVal !== "none"
@@ -204,6 +224,7 @@ export default function ItemDetailPage() {
       { id, data },
       {
         onSuccess: () => {
+          setQuantity(quantityNum);
           queryClient.invalidateQueries({ queryKey: getGetItemQueryKey(id) });
           queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
           toast({ title: t("itemDetail.itemUpdated") });
@@ -442,6 +463,21 @@ export default function ItemDetailPage() {
                         <p className="text-xs text-muted-foreground">
                           {t("price.hint")}
                         </p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="quantity-edit">
+                          {t("itemDetail.quantityLabel")}
+                        </Label>
+                        <Input
+                          id="quantity-edit"
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={qtyText}
+                          onChange={(e) => setQtyText(e.target.value)}
+                          className="font-mono bg-background"
+                          data-testid="input-quantity-edit"
+                        />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="unitId">
