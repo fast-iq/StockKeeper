@@ -518,5 +518,14 @@
     "create": "Создать товар",
     "toCard": "В карточку",
     "close": "Закрыть"
+  },
+  "off": {
+    "button": "Данные из Open Food Facts",
+    "applied": "Поля заполнены по базе Open Food Facts",
+    "notFound": "В Open Food Facts нет такого штрихкода",
+    "unavailable": "Open Food Facts не ответил, попробуйте позже",
+    "brand": "Производитель",
+    "quantity": "Количество",
+    "categories": "Категории"
   }
 }

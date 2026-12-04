@@ -1033,6 +1033,44 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /off-product:
+    get:
+      operationId: lookupOffProduct
+      tags: [items]
+      summary: Product card by barcode from Open Food Facts (autofill on scan)
+      parameters:
+        - name: barcode
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: "^[0-9]{8,14}$"
+      responses:
+        "200":
+          description: Lookup outcome (found=false when the barcode is unknown or upstream failed)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OffProductResponse"
+        "400":
+          description: Barcode is not 8-14 digits
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Not authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "429":
+          description: Too many lookup requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /data-sources/{id}:
     delete:
       operationId: deleteDataSource
@@ -1717,6 +1755,38 @@ components:
         - value
         - itemCount
 
+    OffProductInfo:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 300
+        brand:
+          type: [string, "null"]
+          maxLength: 300
+        categories:
+          type: [string, "null"]
+          maxLength: 300
+        quantity:
+          type: [string, "null"]
+          maxLength: 100
+        photoUrl:
+          type: [string, "null"]
+          maxLength: 2000
+    OffProductResponse:
+      type: object
+      required: [found]
+      properties:
+        found:
+          type: boolean
+        product:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/OffProductInfo"
+        sourceError:
+          type: string
+          description: Upstream failure code when found=false due to network/timeout
     DashboardMonthMovement:
       type: object
       properties:

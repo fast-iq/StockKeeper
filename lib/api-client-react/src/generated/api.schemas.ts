@@ -483,6 +483,38 @@ export interface DashboardStats {
   monthlyMovement?: DashboardMonthMovement[];
 }
 
+export interface OffProductInfo {
+  /** @maxLength 300 */
+  name: string;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  brand?: string | null;
+  /**
+     * @maxLength 300
+     * @nullable
+     */
+  categories?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  quantity?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  photoUrl?: string | null;
+}
+
+export interface OffProductResponse {
+  found: boolean;
+  product?: OffProductInfo | null;
+  /** Upstream failure code when found=false due to network/timeout */
+  sourceError?: string;
+}
+
 export interface CategoryCount {
   categoryId: number;
   categoryName: string;
@@ -608,4 +640,9 @@ export type GetSourcePhotoParams = {
    * @maxLength 2000
    */
   url: string;
+};
+
+export type LookupOffProductParams = {
+  /** @pattern ^[0-9]{8,14}$ */
+  barcode: string;
 };

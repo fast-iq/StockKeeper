@@ -1208,6 +1208,41 @@ export const GetSourcePhotoResponse = zod.unknown()
 
 
 /**
+ * @summary Product card by barcode from Open Food Facts (autofill on scan)
+ */
+export const lookupOffProductQueryBarcodeRegExp = new RegExp('^[0-9]{8,14}$');
+
+
+export const LookupOffProductQueryParams = zod.object({
+  "barcode": zod.coerce.string().regex(lookupOffProductQueryBarcodeRegExp)
+})
+
+export const lookupOffProductResponseProductOneNameMax = 300;
+
+export const lookupOffProductResponseProductOneBrandMax = 300;
+
+export const lookupOffProductResponseProductOneCategoriesMax = 300;
+
+export const lookupOffProductResponseProductOneQuantityMax = 100;
+
+export const lookupOffProductResponseProductOnePhotoUrlMax = 2000;
+
+
+
+export const LookupOffProductResponse = zod.object({
+  "found": zod.boolean(),
+  "product": zod.union([zod.object({
+  "name": zod.string().max(lookupOffProductResponseProductOneNameMax),
+  "brand": zod.string().max(lookupOffProductResponseProductOneBrandMax).nullish(),
+  "categories": zod.string().max(lookupOffProductResponseProductOneCategoriesMax).nullish(),
+  "quantity": zod.string().max(lookupOffProductResponseProductOneQuantityMax).nullish(),
+  "photoUrl": zod.string().max(lookupOffProductResponseProductOnePhotoUrlMax).nullish()
+}),zod.null()]).optional(),
+  "sourceError": zod.string().optional().describe('Upstream failure code when found=false due to network/timeout')
+})
+
+
+/**
  * @summary Delete a data collection source
  */
 export const DeleteDataSourceParams = zod.object({

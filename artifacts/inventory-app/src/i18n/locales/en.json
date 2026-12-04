@@ -518,5 +518,14 @@
     "create": "Create item",
     "toCard": "Open",
     "close": "Close"
+  },
+  "off": {
+    "button": "Fill from Open Food Facts",
+    "applied": "Fields filled from the Open Food Facts database",
+    "notFound": "Barcode not found in Open Food Facts",
+    "unavailable": "Open Food Facts did not respond, try again later",
+    "brand": "Brand",
+    "quantity": "Quantity",
+    "categories": "Categories"
   }
 }

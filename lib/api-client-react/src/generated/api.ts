@@ -43,7 +43,9 @@ import type {
   ItemPriceInput,
   ListItemsParams,
   LoginBody,
+  LookupOffProductParams,
   MessageResponse,
+  OffProductResponse,
   PriceSettings,
   PurchaseShoppingListItem200,
   RegisterBody,
@@ -3454,6 +3456,87 @@ export function useGetSourcePhoto<TData = Awaited<ReturnType<typeof getSourcePho
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetSourcePhotoQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLookupOffProductUrl = (params: LookupOffProductParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/off-product?${stringifiedParams}` : `/api/off-product`
+}
+
+/**
+ * @summary Product card by barcode from Open Food Facts (autofill on scan)
+ */
+export const lookupOffProduct = async (params: LookupOffProductParams, options?: Parameters<typeof customFetch>[1]): Promise<OffProductResponse> => {
+
+  return customFetch<OffProductResponse>(getLookupOffProductUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getLookupOffProductQueryKey = (params?: LookupOffProductParams,) => {
+    return [
+    `/api/off-product`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getLookupOffProductQueryOptions = <TData = Awaited<ReturnType<typeof lookupOffProduct>>, TError = ErrorType<ErrorResponse>>(params: LookupOffProductParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupOffProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getLookupOffProductQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof lookupOffProduct>>> = ({ signal }) => lookupOffProduct(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof lookupOffProduct>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type LookupOffProductQueryResult = NonNullable<Awaited<ReturnType<typeof lookupOffProduct>>>
+export type LookupOffProductQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary Product card by barcode from Open Food Facts (autofill on scan) */
+export function useLookupOffProduct<TData = Awaited<ReturnType<typeof lookupOffProduct>>, TError = ErrorType<ErrorResponse>>(
+ params: LookupOffProductParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof lookupOffProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getLookupOffProductQueryOptions(params,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

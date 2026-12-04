@@ -121,6 +121,69 @@ function NewItemForm({
   const [notesVal, setNotesVal] = useState(copySource?.notes ?? "");
   const [notesAuto, setNotesAuto] = useState(false);
 
+  // Автозаполнение из Open Food Facts: при ?barcode= сразу пробуем,
+  // вручную — кнопкой под полем штрихкода.
+  const [barcodeVal, setBarcodeVal] = useState(
+    copySource?.barcode ?? barcodePreset ?? "",
+  );
+  const [offBusy, setOffBusy] = useState(false);
+  const [offNote, setOffNote] = useState<string | null>(null);
+  const [offTried, setOffTried] = useState<string | null>(null);
+
+  const pullOff = async (code: string) => {
+    if (!/^[0-9]{8,14}$/.test(code) || offBusy) return;
+    setOffBusy(true);
+    setOffNote(null);
+    try {
+      const res = await fetch(
+        `${BASE}/api/off-product?barcode=${encodeURIComponent(code)}`,
+        { credentials: "include" },
+      );
+      const data = (await res.json()) as {
+        found?: boolean;
+        product?: {
+          name: string;
+          brand: string | null;
+          categories: string | null;
+          quantity: string | null;
+          photoUrl: string | null;
+        } | null;
+        sourceError?: string;
+      };
+      if (res.ok && data.found && data.product) {
+        const p = data.product;
+        setNameVal((old) => (old.trim() ? old : p.name));
+        setPhotoPreview((old) =>
+          old.trim() || !p.photoUrl ? old : (p.photoUrl ?? old),
+        );
+        const extra = [
+          p.brand && `${t("off.brand")}: ${p.brand}`,
+          p.quantity && `${t("off.quantity")}: ${p.quantity}`,
+          p.categories && `${t("off.categories")}: ${p.categories}`,
+        ]
+          .filter(Boolean)
+          .join("; ");
+        if (extra)
+          setNotesVal((old) => (old.trim() && !notesAuto ? old : extra));
+        setNotesAuto(true);
+        setOffNote("off.applied");
+      } else {
+        setOffNote(data.sourceError ? "off.unavailable" : "off.notFound");
+      }
+    } catch {
+      setOffNote("off.unavailable");
+    } finally {
+      setOffBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    if (barcodePreset && !copySource && offTried === null) {
+      setOffTried(barcodePreset);
+      void pullOff(barcodePreset);
+    }
+  }, [barcodePreset, copySource, offTried, pullOff]);
+
   const { data: categories } = useListCategories({
     query: { queryKey: getListCategoriesQueryKey() },
   });
@@ -300,7 +363,33 @@ function NewItemForm({
                 <Label htmlFor="barcode">{t("itemNew.barcodeData")}</Label>
                 <BarcodeInput
                   defaultValue={copySource?.barcode ?? barcodePreset ?? ""}
+                  onValueChange={setBarcodeVal}
                 />
+                {/^[0-9]{8,14}$/.test(barcodeVal.trim()) && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={offBusy}
+                      onClick={() => void pullOff(barcodeVal.trim())}
+                      data-testid="button-off-lookup"
+                    >
+                      {offBusy ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : null}
+                      {t("off.button")}
+                    </Button>
+                    {offNote && (
+                      <span
+                        className="text-xs text-muted-foreground"
+                        data-testid="text-off-note"
+                      >
+                        {t(offNote)}
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="categoryId">{t("itemNew.category")}</Label>

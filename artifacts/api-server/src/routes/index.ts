@@ -13,6 +13,7 @@ import pricesRouter from "./prices";
 import dataSourcesRouter from "./data-sources";
 import itemEventsRouter from "./item-events";
 import uploadsRouter from "./uploads";
+import offLookupRouter from "./off-lookup";
 
 const router: IRouter = Router();
 
@@ -30,5 +31,6 @@ router.use(pricesRouter);
 router.use(dataSourcesRouter);
 router.use(itemEventsRouter);
 router.use(uploadsRouter);
+router.use(offLookupRouter);
 
 export default router;
