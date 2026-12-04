@@ -14,6 +14,7 @@ import ItemDetailPage from "@/pages/item-detail";
 import SettingsPage from "@/pages/settings";
 import AdminPage from "@/pages/admin";
 import LocationsPage from "@/pages/locations";
+import UnitsPage from "@/pages/units";
 import ShoppingListPage from "@/pages/shopping-list";
 import ForgotPasswordPage from "@/pages/forgot-password";
 import ResetPasswordPage from "@/pages/reset-password";
@@ -33,6 +34,7 @@ function Router() {
       <Route path="/items/new" component={NewItemPage} />
       <Route path="/items/:id" component={ItemDetailPage} />
       <Route path="/locations" component={LocationsPage} />
+      <Route path="/units" component={UnitsPage} />
       <Route path="/shopping-list" component={ShoppingListPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route path="/admin" component={AdminPage} />
@@ -43,8 +45,7 @@ function Router() {
 
 function App() {
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as
-    | string
-    | undefined;
+    string | undefined;
 
   const content = (
     <>

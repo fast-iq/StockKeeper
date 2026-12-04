@@ -11,6 +11,7 @@ import {
   Shield,
   MapPin,
   ShoppingCart,
+  Ruler,
   Menu,
 } from "lucide-react";
 import { useLogout, useGetMe } from "@workspace/api-client-react";
@@ -47,6 +48,7 @@ export function Sidebar() {
     { href: "/inventory", label: t("nav.inventory"), icon: Package },
     { href: "/categories", label: t("nav.categories"), icon: FolderTree },
     { href: "/locations", label: t("nav.locations"), icon: MapPin },
+    { href: "/units", label: t("nav.units"), icon: Ruler },
     { href: "/shopping-list", label: t("nav.shopping"), icon: ShoppingCart },
   ];
 

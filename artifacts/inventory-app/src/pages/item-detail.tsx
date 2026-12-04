@@ -467,6 +467,12 @@ export default function ItemDetailPage() {
                             ))}
                           </SelectContent>
                         </Select>
+                        <Link
+                          href="/units"
+                          className="block text-xs text-primary hover:underline"
+                        >
+                          {t("units.manage")}
+                        </Link>
                       </div>
 
                       <div className="space-y-2">

@@ -28,6 +28,7 @@
     "inventory": "Inventory",
     "categories": "Categories",
     "locations": "Storage Locations",
+    "units": "Units",
     "shopping": "Shopping List",
     "settings": "Settings",
     "admin": "Admin",
@@ -408,5 +409,30 @@
     "saved": "Price display saved",
     "saveFailed": "Could not save",
     "loadFailed": "Could not load settings"
+  },
+  "units": {
+    "title": "Units of measure",
+    "subtitle": "Pieces, grams, litres and other units for item cards",
+    "add": "Add unit",
+    "name": "Name",
+    "namePlaceholder": "Piece, Gram, Litre...",
+    "symbol": "Symbol",
+    "symbolPlaceholder": "pc, g, l...",
+    "create": "Create",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete unit \"{{name}}\"? Items will not be deleted but will lose their link to it.",
+    "deleted": "Unit deleted",
+    "deleteError": "Delete failed",
+    "created": "Unit created",
+    "saved": "Unit updated",
+    "saveError": "Save failed",
+    "builtin": "built-in",
+    "builtinHint": "Built-in units cannot be edited or deleted",
+    "empty": "No units yet",
+    "emptyHint": "Add a unit to pick it in the item card",
+    "manage": "Manage units"
   }
 }

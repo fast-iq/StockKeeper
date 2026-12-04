@@ -48,6 +48,42 @@ router.post("/units", requireAuth, async (req, res): Promise<void> => {
   });
 });
 
+router.patch("/units/:id", requireAuth, async (req, res): Promise<void> => {
+  const id = parseInt(String(req.params.id), 10);
+  if (isNaN(id)) {
+    res.status(400).json({ error: "Invalid id" });
+    return;
+  }
+
+  const { name, symbol } = req.body || {};
+  if (!name?.trim() || !symbol?.trim()) {
+    res.status(400).json({ error: "name and symbol are required" });
+    return;
+  }
+
+  // Only the owner's units can be edited; global units (userId IS NULL)
+  // are shared built-ins and stay read-only for every user.
+  const [unit] = await db
+    .update(unitsTable)
+    .set({ name: name.trim(), symbol: symbol.trim() })
+    .where(
+      and(eq(unitsTable.id, id), eq(unitsTable.userId, req.session.userId!)),
+    )
+    .returning();
+
+  if (!unit) {
+    res.status(404).json({ error: "Unit not found or not yours" });
+    return;
+  }
+
+  res.json({
+    id: unit.id,
+    name: unit.name,
+    symbol: unit.symbol,
+    isCustom: true,
+  });
+});
+
 router.delete("/units/:id", requireAuth, async (req, res): Promise<void> => {
   const id = parseInt(String(req.params.id), 10);
   if (isNaN(id)) {
