@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ItemPrices } from "@/components/ItemPrices";
+import { RatingWidget } from "@/components/RatingWidget";
 import { PhotoUploadButton } from "@/components/PhotoUploadButton";
 import {
   ItemEventTimeline,
@@ -858,6 +859,47 @@ export default function ItemDetailPage() {
               </div>
 
               <div className="space-y-6">
+                <RatingWidget item={item} />
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-xs text-muted-foreground">
+                    {item.archived
+                      ? t("rating.archivedNote")
+                      : t("rating.archiveNote")}
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={item.archived ? "default" : "outline"}
+                    disabled={updateItem.isPending}
+                    data-testid="button-archive-toggle"
+                    onClick={async () => {
+                      try {
+                        const res = await fetch(`${BASE}/api/items/${id}`, {
+                          method: "PATCH",
+                          headers: { "content-type": "application/json" },
+                          body: JSON.stringify({ archived: !item.archived }),
+                        });
+                        if (!res.ok) throw new Error();
+                        queryClient.invalidateQueries({
+                          queryKey: getListItemsQueryKey(),
+                        });
+                        queryClient.invalidateQueries({
+                          queryKey: getGetItemQueryKey(id),
+                        });
+                        if (!item.archived) navigate("/");
+                      } catch {
+                        toast({
+                          variant: "destructive",
+                          title: t("rating.saveFailed"),
+                        });
+                      }
+                    }}
+                  >
+                    {item.archived
+                      ? t("rating.unarchive")
+                      : t("rating.archive")}
+                  </Button>
+                </div>
                 <ItemPrices itemId={id} legacyPrice={item.legacyPrice} />
                 <ItemEventTimeline itemId={id} />
                 <SourceSearch

@@ -128,6 +128,9 @@ function serializeItem(item: {
   quantity: number;
   price?: number | null;
   minQuantity?: number | null;
+  rating?: number | null;
+  ratingComment?: string | null;
+  archived?: boolean;
   unitId?: number | null;
   unitSymbol?: string | null;
   unitName?: string | null;
@@ -149,6 +152,9 @@ function serializeItem(item: {
     ...item,
     photoUrl: item.photoUrl ?? null,
     minQuantity: item.minQuantity ?? null,
+    rating: item.rating ?? null,
+    ratingComment: item.ratingComment ?? null,
+    archived: item.archived ?? false,
     unitId: item.unitId ?? null,
     unitSymbol: item.unitSymbol ?? null,
     unitName: item.unitName ?? null,
@@ -188,6 +194,9 @@ router.get("/items", requireAuth, async (req, res): Promise<void> => {
   const userId = req.session.userId!;
   const { categoryId, locationId, search, includeSubcategories } =
     queryParsed.data;
+  // zod.coerce.boolean() превращает ЛЮБУЮ непустую строку в true
+  // («false» -> true), поэтому флаг архива читаем из сырого query строго "true".
+  const includeArchived = String(req.query.includeArchived ?? "") === "true";
 
   let categoryIds: number[] | null = null;
   if (categoryId != null) {
@@ -207,6 +216,9 @@ router.get("/items", requireAuth, async (req, res): Promise<void> => {
       quantity: itemsTable.quantity,
       price: itemsTable.price,
       minQuantity: itemsTable.minQuantity,
+      rating: itemsTable.rating,
+      ratingComment: itemsTable.ratingComment,
+      archived: itemsTable.archived,
       unitId: itemsTable.unitId,
       unitSymbol: unitsTable.symbol,
       unitName: unitsTable.name,
@@ -249,6 +261,8 @@ router.get("/items", requireAuth, async (req, res): Promise<void> => {
     .where(
       and(
         eq(itemsTable.userId, userId),
+        // Архив («закончилось, больше не нужно») скрыт, пока явно не запрошен.
+        includeArchived ? undefined : eq(itemsTable.archived, false),
         categoryIds != null
           ? inArray(itemsTable.categoryId, categoryIds)
           : undefined,
@@ -395,6 +409,9 @@ router.get("/items/:id", requireAuth, async (req, res): Promise<void> => {
       quantity: itemsTable.quantity,
       price: itemsTable.price,
       minQuantity: itemsTable.minQuantity,
+      rating: itemsTable.rating,
+      ratingComment: itemsTable.ratingComment,
+      archived: itemsTable.archived,
       unitId: itemsTable.unitId,
       unitSymbol: unitsTable.symbol,
       unitName: unitsTable.name,

@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { BarcodeScanButton } from "@/components/BarcodeScanButton";
 import { ItemThumb } from "@/components/ItemThumb";
+import { RatingStars } from "@/components/RatingWidget";
 import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +29,7 @@ import {
   Trash2,
   MapPin,
   Copy,
+  Archive,
   Loader2,
   X,
 } from "lucide-react";
@@ -83,6 +85,7 @@ export default function InventoryPage() {
     number | undefined
   >(undefined);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
 
   const { data: categories } = useListCategories({
@@ -95,6 +98,7 @@ export default function InventoryPage() {
     locationId: selectedLocationId,
     search: debouncedSearch,
     includeSubcategories: true,
+    ...(showArchived ? { includeArchived: true } : {}),
   };
 
   const { data: items, isLoading: itemsLoading } = useListItems(queryParams, {
@@ -262,6 +266,25 @@ export default function InventoryPage() {
                   />
                 </div>
                 <BarcodeScanButton onScan={handleBarcodeScan} />
+                <Button
+                  variant={showArchived ? "secondary" : "outline"}
+                  size="icon"
+                  className="h-11 w-11 shrink-0"
+                  title={t(
+                    showArchived
+                      ? "rating.hideArchived"
+                      : "rating.showArchived",
+                  )}
+                  aria-label={t(
+                    showArchived
+                      ? "rating.hideArchived"
+                      : "rating.showArchived",
+                  )}
+                  onClick={() => setShowArchived((v) => !v)}
+                  data-testid="button-toggle-archived"
+                >
+                  <Archive className="w-4 h-4" />
+                </Button>
                 <Button
                   variant="outline"
                   className="md:hidden"
@@ -571,6 +594,7 @@ function ItemRow({ item }: { item: Item }) {
             >
               {item.name}
             </Link>
+            {item.rating != null && <RatingStars value={item.rating} />}
             {item.tags && (
               <div className="flex flex-wrap gap-1 mt-0.5">
                 {item.tags
@@ -730,6 +754,7 @@ function MobileItemCard({ item }: { item: Item }) {
           >
             {item.name}
           </Link>
+          {item.rating != null && <RatingStars value={item.rating} />}
           <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
             {item.sku && (
               <span className="rounded bg-muted px-1.5 py-0.5 font-mono">
@@ -902,6 +927,19 @@ function ScanQuickBar({
             <p className="font-medium truncate" data-testid="scan-bar-name">
               {item.name}
             </p>
+            {item.rating != null && (
+              <div
+                className="flex items-center gap-1.5"
+                data-testid="scan-bar-rating"
+              >
+                <RatingStars value={item.rating} size="md" />
+                {item.ratingComment && (
+                  <span className="text-xs text-muted-foreground truncate max-w-60">
+                    {item.ratingComment}
+                  </span>
+                )}
+              </div>
+            )}
             <p className="text-xs text-muted-foreground">
               {t("quickScan.stock")}{" "}
               <span

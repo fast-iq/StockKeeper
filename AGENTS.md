@@ -131,7 +131,9 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
     `public.` ломает тесты со случайной схемой). Любое расширение файла — только вместе с
     прогоном сценария пустой БД в `artifacts/api-server/tests/migrations.integration.test.mjs`.
     После `0001_data_sources` пустая БД заканчивает с **12 таблицами / 16 FK / 4 индексами /
-    journal = 2** — соответствующие ожидания в этом же тесте.
+    journal = 2**; после `0003_item_rating_archive` — **13 таблиц / 18 FK / journal = 4**
+    (0002 добавил item_events+2 индекса+min_quantity+totp-колонки, 0003 — rating/rating_comment/
+    archived+индекс items_user_archived_idx без новых таблиц/FK) — ожидания в этом же тесте.
 
 23. **Прокси поиска по источникам (`services/source-search.ts`) — только через SSRF-гард**:
     разрешены лишь http/https без креденшелов; локальные имена (`localhost`/`.local`/`.internal`),
@@ -152,6 +154,39 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
     на `activate`; при изменении `sw.js` поднимать `VERSION`.
 
 ## 3. Изменения (проблема → фикс → файлы)
+
+### Скан-режим ±1, Open Food Facts, рейтинг+архив (05.12.2026, main)
+
+- **Скан-режим (`00b8c40`)**: скан в списке товаров показывает панель `ScanQuickBar`
+  (точное совпадение по barcode из уже отфильтрованного списка): +1/−1 через
+  `POST /items/:id/adjust` без открытия карточки, ненайденный код → «Создать товар»
+  с переходом на `/items/new?barcode=…` (форма читает `?barcode=` через barcodePreset).
+  Панель инвалидирует список + `getGetItemQueryKey` + журнал (инвариант кэша соблюдён).
+- **Open Food Facts (`efb1ada`)**: `services/off-lookup.ts` + `GET /off-product?barcode=`
+  (requireAuth, rate-limit 30/мин, barcode `^[0-9]{8,14}$`). Наружу — только через
+  `fetchValidated` (SSRF-гард инварианта 23, таймаут, 2 МиБ); unknown barcode → 200
+  `{found:false}`, сетевые сбои OFF → 200 `{found:false, sourceError}` (не 5xx).
+  Клиент: автозаполнение в item-new при `?barcode=` + кнопка «Из Open Food Facts»
+  (name/foto если пустые; brand/quantity/categories → notes через notesAuto).
+  **Live-проба probe9 5/5** (реальный запрос, Coca-Cola 5449000000996 + фото).
+- **Рейтинг + архив**: миграция `0003_item_rating_archive.sql` (`items.rating` smallint
+  0..5 nullable, `rating_comment` text, `archived` bool default false, индекс
+  user_id+archived; journal=4, snapshot клонирован из 0002 с правкой колонок —
+  id/prevId uuid вручную!). Смысл: хранить товар с нулевым остатком со своей оценкой
+  и видеть её при скане в магазине.
+  - **Семантика lowStock изменена осознанно**: «мало» = `quantity > 0 AND quantity <=
+COALESCE(min_quantity,2) AND NOT archived` — ноль больше НЕ напоминает (0 =
+    «закончилось и не нужно»), архив исключён. totalItems/totalValue/topCategories
+    дашборда тоже считают только не-архив.
+  - `GET /items` скрывает архив по умолчанию; флаг читается из СЫРОГО query строго
+    `==="true"` — **zod.coerce.boolean() превращает строку "false" в true** (ловушка
+    всего generated query-zod, включать/скрывать через raw-чтение).
+  - UI: `RatingWidget` (кнопка «Плохо»=0, звёзды 1–5, сброс ✕, комментарий ≤500) + тумблер
+    архива в карточке; `RatingStars` — read-only в строках списка; скан-панель показывает
+    звёзды+комментарий найденного товара (главный сценарий «в магазине»); кнопка-архив
+    (Archive icon) в тулбаре списка переключает `includeArchived`.
+  - **Live-проба probe10 13/13** (rating create/patch/валидация 0..5, скрытие архива,
+    coerce-ловушка includeArchived=false, lowStock/totalItems без архива и без нуля).
 
 ### Пакет фич инвентаря 1–9 + 12 (04.12.2026, ветка feature/inventory-11)
 

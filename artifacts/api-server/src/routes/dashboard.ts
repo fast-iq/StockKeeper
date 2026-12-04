@@ -20,7 +20,9 @@ router.get("/dashboard/stats", requireAuth, async (req, res): Promise<void> => {
       totalQuantity: sum(itemsTable.quantity),
     })
     .from(itemsTable)
-    .where(eq(itemsTable.userId, userId));
+    .where(
+      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.archived} = false`,
+    );
 
   const [catStats] = await db
     .select({ totalCategories: count(categoriesTable.id) })
@@ -34,14 +36,16 @@ router.get("/dashboard/stats", requireAuth, async (req, res): Promise<void> => {
     .select({ recentlyAdded: count(itemsTable.id) })
     .from(itemsTable)
     .where(
-      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.createdAt} >= ${sevenDaysAgo.toISOString()}`,
+      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.archived} = false AND ${itemsTable.createdAt} >= ${sevenDaysAgo.toISOString()}`,
     );
 
+  // «Мало» больше не напоминает о нуле: 0 означает «закончилось и не нужно»
+  // (для «нужно ещё» есть список покупок), и архив не учитываем вовсе.
   const [lowStockStats] = await db
     .select({ lowStockItems: count(itemsTable.id) })
     .from(itemsTable)
     .where(
-      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.quantity} <= COALESCE(${itemsTable.minQuantity}, 2)`,
+      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.archived} = false AND ${itemsTable.quantity} > 0 AND ${itemsTable.quantity} <= COALESCE(${itemsTable.minQuantity}, 2)`,
     );
 
   // Фича 6: стоимость склада, движение за сегодня, топ категорий по деньгам
@@ -51,7 +55,9 @@ router.get("/dashboard/stats", requireAuth, async (req, res): Promise<void> => {
       totalValue: sql<number>`COALESCE(SUM(COALESCE(${itemsTable.price}, 0) * ${itemsTable.quantity}), 0)`,
     })
     .from(itemsTable)
-    .where(eq(itemsTable.userId, userId));
+    .where(
+      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.archived} = false`,
+    );
 
   const [todayStats] = await db
     .select({
@@ -71,7 +77,9 @@ router.get("/dashboard/stats", requireAuth, async (req, res): Promise<void> => {
     })
     .from(itemsTable)
     .innerJoin(categoriesTable, eq(itemsTable.categoryId, categoriesTable.id))
-    .where(eq(itemsTable.userId, userId))
+    .where(
+      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.archived} = false`,
+    )
     .groupBy(categoriesTable.name)
     .orderBy(
       desc(

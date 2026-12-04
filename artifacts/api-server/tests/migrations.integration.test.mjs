@@ -99,6 +99,7 @@ test("migrations create the complete schema on an empty database", async () => {
             "data_sources_owner_name_key",
             "item_events_item_idx",
             "item_events_owner_idx",
+            "items_user_archived_idx",
             "item_prices_owner_item_shop_date",
             "session_expire_idx",
             "shops_owner_name_key",
@@ -112,6 +113,7 @@ test("migrations create the complete schema on an empty database", async () => {
           "item_events_item_idx",
           "item_events_owner_idx",
           "item_prices_owner_item_shop_date",
+          "items_user_archived_idx",
           "session_expire_idx",
           "shops_owner_name_key",
         ],
@@ -120,7 +122,7 @@ test("migrations create the complete schema on an empty database", async () => {
       const migrationCount = await verify.query(
         'SELECT count(*)::integer AS count FROM "__drizzle_migrations"',
       );
-      assert.equal(migrationCount.rows[0].count, 3);
+      assert.equal(migrationCount.rows[0].count, 4);
     } finally {
       verify.release();
     }
@@ -201,7 +203,7 @@ test("tracked migrations preserve existing rows and are safe to rerun", async ()
       const migrationCount = await verify.query(
         'SELECT count(*)::integer AS count FROM "__drizzle_migrations"',
       );
-      assert.equal(migrationCount.rows[0].count, 3);
+      assert.equal(migrationCount.rows[0].count, 4);
     } finally {
       verify.release();
     }

@@ -32,6 +32,18 @@ export interface Item {
      * @nullable
      */
   minQuantity?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 5
+     * @nullable
+     */
+  rating?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  ratingComment?: string | null;
+  archived?: boolean;
   /** @nullable */
   photoUrl?: string | null;
   /** @nullable */

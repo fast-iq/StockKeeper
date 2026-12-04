@@ -527,5 +527,19 @@
     "brand": "Brand",
     "quantity": "Quantity",
     "categories": "Categories"
+  },
+  "rating": {
+    "title": "My rating",
+    "bad": "Bad",
+    "commentPlaceholder": "Comment: why it is worth it or not…",
+    "saveComment": "Save comment",
+    "saved": "Saved",
+    "saveFailed": "Could not save",
+    "archive": "Archive",
+    "unarchive": "Restore from archive",
+    "archiveNote": "Item used up and not needed anymore? Archive it — rating and comment are kept, the item leaves lists and stats.",
+    "archivedNote": "This item is archived: it does not count in stock or stats.",
+    "showArchived": "Show archived",
+    "hideArchived": "Hide archived"
   }
 }

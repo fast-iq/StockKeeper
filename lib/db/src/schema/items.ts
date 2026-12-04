@@ -4,6 +4,8 @@ import {
   serial,
   timestamp,
   integer,
+  smallint,
+  boolean,
   numeric,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
@@ -31,6 +33,9 @@ export const itemsTable = pgTable("items", {
   sku: text("sku"),
   barcode: text("barcode"),
   minQuantity: integer("min_quantity"),
+  rating: smallint("rating"),
+  ratingComment: text("rating_comment"),
+  archived: boolean("archived").notNull().default(false),
   tags: text("tags"),
   notes: text("notes"),
   categoryId: integer("category_id").references(() => categoriesTable.id, {

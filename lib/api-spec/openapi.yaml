@@ -609,6 +609,12 @@ paths:
           required: false
           schema:
             type: boolean
+        - name: includeArchived
+          in: query
+          required: false
+          description: Include archived (used-up) items; hidden by default
+          schema:
+            type: boolean
       responses:
         "200":
           description: Items list
@@ -1578,6 +1584,15 @@ components:
         minQuantity:
           type: ["integer", "null"]
           minimum: 0
+        rating:
+          type: ["integer", "null"]
+          minimum: 0
+          maximum: 5
+        ratingComment:
+          type: ["string", "null"]
+          maxLength: 500
+        archived:
+          type: boolean
         photoUrl:
           type: ["string", "null"]
         unitId:
@@ -1642,6 +1657,15 @@ components:
         minQuantity:
           type: ["integer", "null"]
           minimum: 0
+        rating:
+          type: ["integer", "null"]
+          minimum: 0
+          maximum: 5
+        ratingComment:
+          type: ["string", "null"]
+          maxLength: 500
+        archived:
+          type: boolean
         price:
           type: ["number", "null"]
           minimum: 0
@@ -1682,6 +1706,15 @@ components:
         minQuantity:
           type: ["integer", "null"]
           minimum: 0
+        rating:
+          type: ["integer", "null"]
+          minimum: 0
+          maximum: 5
+        ratingComment:
+          type: ["string", "null"]
+          maxLength: 500
+        archived:
+          type: boolean
         price:
           type: ["number", "null"]
           minimum: 0

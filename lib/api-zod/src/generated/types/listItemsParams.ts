@@ -11,4 +11,6 @@ export type ListItemsParams = {
   search?: string;
   locationId?: number;
   includeSubcategories?: boolean;
+  /** Include archived (used-up) items; hidden by default */
+  includeArchived?: boolean;
 };

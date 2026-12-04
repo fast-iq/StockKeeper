@@ -20,6 +20,18 @@ export interface CreateItemBody {
   minQuantity?: number | null;
   /**
      * @minimum 0
+     * @maximum 5
+     * @nullable
+     */
+  rating?: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  ratingComment?: string | null;
+  archived?: boolean;
+  /**
+     * @minimum 0
      * @maximum 999999999999.99
      * @nullable
      */
