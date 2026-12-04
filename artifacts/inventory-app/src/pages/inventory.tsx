@@ -7,6 +7,7 @@ import {
   getListCategoriesQueryKey,
   useListItems,
   getListItemsQueryKey,
+  getGetItemQueryKey,
   useUpdateItem,
   useDeleteItem,
 } from "@workspace/api-client-react";
@@ -509,6 +510,9 @@ function ItemRow({ item }: { item: Item }) {
       { id: item.id, data: { quantity: newQuantity } },
       {
         onSuccess: () => {
+          queryClient.setQueryData<Item>(getGetItemQueryKey(item.id), (old) =>
+            old ? { ...old, quantity: newQuantity } : old,
+          );
           queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
         },
       },
@@ -658,9 +662,17 @@ function MobileItemCard({ item }: { item: Item }) {
   };
 
   const handleQuantityChange = (amount: number) => {
+    const newQuantity = Math.max(0, item.quantity + amount);
     updateItem.mutate(
-      { id: item.id, data: { quantity: Math.max(0, item.quantity + amount) } },
-      { onSuccess: invalidateItems },
+      { id: item.id, data: { quantity: newQuantity } },
+      {
+        onSuccess: () => {
+          queryClient.setQueryData<Item>(getGetItemQueryKey(item.id), (old) =>
+            old ? { ...old, quantity: newQuantity } : old,
+          );
+          invalidateItems();
+        },
+      },
     );
   };
 

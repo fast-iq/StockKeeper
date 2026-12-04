@@ -128,15 +128,29 @@ export default function ItemDetailPage() {
   const [photoPreview, setPhotoPreview] = useState<string>("");
   const previewSrc = usePhotoPreview(photoPreview);
   const initRef = useRef(false);
+  const serverQtyRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (item && !initRef.current) {
-      setQuantity(item.quantity);
-      setQtyText(String(item.quantity));
       setPhotoPreview(item.photoUrl || "");
       initRef.current = true;
     }
   }, [item]);
+
+  // Синхронизация количества с сервером: список/другое устройство могли
+  // изменить его до открытия карточки. Не затирает значение, которое
+  // пользователь уже вписал, но ещё не сохранил.
+  useEffect(() => {
+    if (!item) return;
+    const q = item.quantity;
+    if (serverQtyRef.current !== q) {
+      if (serverQtyRef.current === null || quantity === serverQtyRef.current) {
+        setQuantity(q);
+        setQtyText(String(q));
+      }
+      serverQtyRef.current = q;
+    }
+  }, [item, quantity]);
 
   const handleQuantityUpdate = (newQty: number) => {
     if (newQty < 0) return;
