@@ -467,6 +467,10 @@
     "reasonPlaceholder": "Reason (optional)",
     "delta": "Operation quantity",
     "insufficient": "Insufficient stock for write-off",
-    "adjustFailed": "Operation failed"
+    "adjustFailed": "Operation failed",
+    "toLocation": "Move to",
+    "moveBtn": "Move",
+    "pickTarget": "Pick the target location",
+    "moveFailed": "Move failed"
   }
 }

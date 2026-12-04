@@ -188,6 +188,58 @@ export default function ItemDetailPage() {
   const [adjQty, setAdjQty] = useState("1");
   const [adjReason, setAdjReason] = useState("");
   const [adjBusy, setAdjBusy] = useState(false);
+  const [moveLoc, setMoveLoc] = useState<string>("none");
+  const [moveQty, setMoveQty] = useState("");
+  const [moveBusy, setMoveBusy] = useState(false);
+
+  const applyMove = async () => {
+    if (moveLoc === "none") {
+      toast({ variant: "destructive", title: t("events.pickTarget") });
+      return;
+    }
+    const q = moveQty.trim() === "" ? null : Number(moveQty);
+    if (q != null && (!Number.isInteger(q) || q <= 0 || q > 2147483647)) {
+      toast({
+        variant: "destructive",
+        title: t("itemNew.quantityNotInteger"),
+      });
+      return;
+    }
+    setMoveBusy(true);
+    try {
+      const res = await fetch(`/api/items/${id}/move`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          toLocationId: Number(moveLoc),
+          quantity: q,
+          reason: adjReason || null,
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({}))) as {
+          error?: string;
+        };
+        toast({
+          variant: "destructive",
+          title:
+            data.error === "Insufficient stock for move"
+              ? t("events.insufficient")
+              : t("events.moveFailed"),
+        });
+        return;
+      }
+      queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+      queryClient.invalidateQueries({ queryKey: getGetItemQueryKey(id) });
+      queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
+      setMoveQty("");
+      setMoveLoc("none");
+    } catch {
+      toast({ variant: "destructive", title: t("events.moveFailed") });
+    } finally {
+      setMoveBusy(false);
+    }
+  };
 
   const applyAdjust = async (sign: 1 | -1) => {
     const n = Number(adjQty);
@@ -487,6 +539,41 @@ export default function ItemDetailPage() {
                   onClick={() => applyAdjust(-1)}
                 >
                   − {t("events.outBtn")}
+                </Button>
+              </div>
+              <div className="w-full flex items-center gap-2 flex-wrap">
+                <Select value={moveLoc} onValueChange={setMoveLoc}>
+                  <SelectTrigger className="h-8 w-40 shrink-0">
+                    <SelectValue placeholder={t("events.toLocation")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">
+                      {t("events.toLocation")}
+                    </SelectItem>
+                    {storageLocations
+                      .filter((l) => l.id !== item.locationId)
+                      .map((l) => (
+                        <SelectItem key={l.id} value={l.id.toString()}>
+                          {l.name}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+                <Input
+                  className="w-20 h-8"
+                  inputMode="numeric"
+                  value={moveQty}
+                  onChange={(e) => setMoveQty(e.target.value)}
+                  placeholder={String(item.quantity)}
+                  aria-label={t("events.delta")}
+                />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={moveBusy}
+                  onClick={applyMove}
+                >
+                  {t("events.moveBtn")}
                 </Button>
               </div>
             </div>
