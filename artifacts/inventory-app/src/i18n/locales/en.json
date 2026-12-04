@@ -443,5 +443,16 @@
     "buildInfo": "Build from {{date}}, {{size}}",
     "note": "Updates install over the existing app without deleting your data.",
     "releasePage": "Build history on GitHub"
+  },
+  "events": {
+    "title": "Operation history",
+    "empty": "No operations yet",
+    "create": "Item created",
+    "in": "Stock-in",
+    "out": "Write-off",
+    "adjust": "Quantity change",
+    "move": "Move",
+    "price": "Price change",
+    "purchase": "Purchase"
   }
 }

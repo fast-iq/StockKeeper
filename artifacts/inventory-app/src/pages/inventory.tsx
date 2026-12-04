@@ -14,6 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { BarcodeScanButton } from "@/components/BarcodeScanButton";
 import { ItemThumb } from "@/components/ItemThumb";
+import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
 import { Button } from "@/components/ui/button";
 import {
   Search,
@@ -514,6 +515,7 @@ function ItemRow({ item }: { item: Item }) {
             old ? { ...old, quantity: newQuantity } : old,
           );
           queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
         },
       },
     );
@@ -671,6 +673,7 @@ function MobileItemCard({ item }: { item: Item }) {
             old ? { ...old, quantity: newQuantity } : old,
           );
           invalidateItems();
+          queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
         },
       },
     );

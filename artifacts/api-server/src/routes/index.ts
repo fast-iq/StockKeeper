@@ -11,6 +11,7 @@ import shoppingListRouter from "./shopping-list";
 import dataTransferRouter from "./data-transfer";
 import pricesRouter from "./prices";
 import dataSourcesRouter from "./data-sources";
+import itemEventsRouter from "./item-events";
 
 const router: IRouter = Router();
 
@@ -26,5 +27,6 @@ router.use(shoppingListRouter);
 router.use(dataTransferRouter);
 router.use(pricesRouter);
 router.use(dataSourcesRouter);
+router.use(itemEventsRouter);
 
 export default router;

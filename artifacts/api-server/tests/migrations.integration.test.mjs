@@ -54,6 +54,7 @@ test("migrations create the complete schema on an empty database", async () => {
       const expectedTables = [
         "categories",
         "data_sources",
+        "item_events",
         "item_prices",
         "items",
         "locations",
@@ -84,7 +85,7 @@ test("migrations create the complete schema on an empty database", async () => {
          WHERE connamespace = $1::regnamespace AND contype = 'f'`,
         [freshSchemaName],
       );
-      assert.equal(foreignKeys.rows[0].count, 16);
+      assert.equal(foreignKeys.rows[0].count, 18);
 
       const indexes = await verify.query(
         `SELECT indexname
@@ -96,6 +97,8 @@ test("migrations create the complete schema on an empty database", async () => {
           freshSchemaName,
           [
             "data_sources_owner_name_key",
+            "item_events_item_idx",
+            "item_events_owner_idx",
             "item_prices_owner_item_shop_date",
             "session_expire_idx",
             "shops_owner_name_key",
@@ -106,6 +109,8 @@ test("migrations create the complete schema on an empty database", async () => {
         indexes.rows.map((row) => row.indexname),
         [
           "data_sources_owner_name_key",
+          "item_events_item_idx",
+          "item_events_owner_idx",
           "item_prices_owner_item_shop_date",
           "session_expire_idx",
           "shops_owner_name_key",
@@ -115,7 +120,7 @@ test("migrations create the complete schema on an empty database", async () => {
       const migrationCount = await verify.query(
         'SELECT count(*)::integer AS count FROM "__drizzle_migrations"',
       );
-      assert.equal(migrationCount.rows[0].count, 2);
+      assert.equal(migrationCount.rows[0].count, 3);
     } finally {
       verify.release();
     }
@@ -196,7 +201,7 @@ test("tracked migrations preserve existing rows and are safe to rerun", async ()
       const migrationCount = await verify.query(
         'SELECT count(*)::integer AS count FROM "__drizzle_migrations"',
       );
-      assert.equal(migrationCount.rows[0].count, 2);
+      assert.equal(migrationCount.rows[0].count, 3);
     } finally {
       verify.release();
     }

@@ -19,6 +19,7 @@ import {
 import { requireAuth } from "../middlewares/auth";
 import { validPrice } from "../services/transfer-validation";
 import { withSelectedPrices } from "../services/item-prices";
+import { recordItemEvent } from "../services/item-events";
 
 const router: IRouter = Router();
 
@@ -338,6 +339,11 @@ router.post("/items", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
+  await recordItemEvent(userId, item.id, "create", {
+    delta: item.quantity,
+    quantityAfter: item.quantity,
+  });
+
   let categoryName: string | null = null;
   if (item.categoryId) {
     const [cat] = await db
@@ -470,6 +476,18 @@ router.patch("/items/:id", requireAuth, async (req, res): Promise<void> => {
     return;
   }
 
+  const [before] = await db
+    .select({
+      quantity: itemsTable.quantity,
+      price: itemsTable.price,
+      locationId: itemsTable.locationId,
+      location: itemsTable.location,
+    })
+    .from(itemsTable)
+    .where(
+      and(eq(itemsTable.id, params.data.id), eq(itemsTable.userId, userId)),
+    );
+
   const [item] = await db
     .update(itemsTable)
     .set(parsed.data)
@@ -499,6 +517,38 @@ router.patch("/items/:id", requireAuth, async (req, res): Promise<void> => {
 
   const { unitSymbol, unitName } = await resolveUnit(item.unitId);
   const { locationName } = await resolveLocation(item.locationId);
+
+  if (before) {
+    if (
+      parsed.data.quantity != null &&
+      parsed.data.quantity !== before.quantity
+    ) {
+      await recordItemEvent(userId, item.id, "adjust", {
+        delta: parsed.data.quantity - before.quantity,
+        quantityAfter: parsed.data.quantity,
+      });
+    }
+    if (parsed.data.price != null && parsed.data.price !== before.price) {
+      await recordItemEvent(userId, item.id, "price", {
+        price: parsed.data.price,
+        quantityAfter: item.quantity,
+      });
+    }
+    if (
+      item.locationId !== before.locationId ||
+      item.location !== before.location
+    ) {
+      const { locationName: fromName } = await resolveLocation(
+        before.locationId,
+      );
+      await recordItemEvent(userId, item.id, "move", {
+        quantityAfter: item.quantity,
+        fromLocation: fromName || before.location || null,
+        toLocation: locationName || item.location || null,
+      });
+    }
+  }
+
   res.json(
     (
       await withSelectedPrices(userId, [

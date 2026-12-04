@@ -25,6 +25,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ItemPrices } from "@/components/ItemPrices";
+import {
+  ItemEventTimeline,
+  itemEventsQueryKey,
+} from "@/components/ItemEventTimeline";
 import { ItemThumb, usePhotoPreview } from "@/components/ItemThumb";
 import { SourceSearch } from "@/components/SourceSearch";
 import { TagInput } from "@/components/ui/tag-input";
@@ -166,6 +170,7 @@ export default function ItemDetailPage() {
       {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
         },
         onError: () => {
           toast({
@@ -241,6 +246,7 @@ export default function ItemDetailPage() {
           setQuantity(quantityNum);
           queryClient.invalidateQueries({ queryKey: getGetItemQueryKey(id) });
           queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+          queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
           toast({ title: t("itemDetail.itemUpdated") });
         },
         onError: (err) => {
@@ -643,6 +649,7 @@ export default function ItemDetailPage() {
 
               <div className="space-y-6">
                 <ItemPrices itemId={id} legacyPrice={item.legacyPrice} />
+                <ItemEventTimeline itemId={id} />
                 <SourceSearch
                   itemId={id}
                   initialQuery={item.sku || item.barcode || ""}

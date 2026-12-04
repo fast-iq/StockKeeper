@@ -30,6 +30,7 @@ export const itemsTable = pgTable("items", {
   location: text("location"),
   sku: text("sku"),
   barcode: text("barcode"),
+  minQuantity: integer("min_quantity"),
   tags: text("tags"),
   notes: text("notes"),
   categoryId: integer("category_id").references(() => categoriesTable.id, {
