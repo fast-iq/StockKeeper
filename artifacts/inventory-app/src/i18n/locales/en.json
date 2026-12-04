@@ -363,6 +363,7 @@
     "delete": "Delete",
     "confirmDelete": "Delete?",
     "empty": "No dated prices yet. Add the first one.",
+    "cheapest": "Cheapest: {{shop}} — {{price}} (by latest prices)",
     "legacy": "Legacy price (no shop/date)",
     "loadFailed": "Could not load prices",
     "retry": "Retry",

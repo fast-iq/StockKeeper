@@ -22,6 +22,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatPrice, parsePrice } from "@/lib/price";
 import {
+  ResponsiveContainer,
+  LineChart,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  Line,
+} from "recharts";
+import {
   Loader2,
   Pencil,
   Trash2,
@@ -164,6 +173,42 @@ export function ItemPrices({
     b.priceDate.localeCompare(a.priceDate),
   );
 
+  // Фича 7: график истории цен по магазинам + «где дешевле» (последняя цена).
+  const chartData = (() => {
+    const asc = [...prices].sort((a, b) =>
+      a.priceDate.localeCompare(b.priceDate),
+    );
+    const dates = [...new Set(asc.map((p) => p.priceDate.slice(0, 10)))];
+    return dates.map((d) => {
+      const row: Record<string, string | number> = { date: d };
+      for (const p of asc)
+        if (p.priceDate.slice(0, 10) === d) row[p.shopName] = p.price;
+      return row;
+    });
+  })();
+  const shopNames = [
+    ...new Set(
+      [...prices]
+        .sort((a, b) => b.priceDate.localeCompare(a.priceDate))
+        .map((p) => p.shopName),
+    ),
+  ];
+  const latestByShop = new Map<string, number>();
+  for (const p of prices)
+    if (!latestByShop.has(p.shopName)) latestByShop.set(p.shopName, p.price);
+  const cheapest =
+    latestByShop.size > 1
+      ? [...latestByShop.entries()].sort((a, b) => a[1] - b[1])[0]
+      : null;
+  const PALETTE = [
+    "#3b82f6",
+    "#22c55e",
+    "#f59e0b",
+    "#ef4444",
+    "#8b5cf6",
+    "#14b8a6",
+  ];
+
   return (
     <section
       className="bg-card rounded-xl border border-border overflow-hidden"
@@ -275,6 +320,59 @@ export function ItemPrices({
             </Button>
           </div>
         </form>
+      )}
+
+      {!pricesQ.isLoading && prices.length > 1 && (
+        <div className="p-4 pb-0 space-y-2" data-testid="price-history-chart">
+          {cheapest && (
+            <p className="text-xs text-muted-foreground">
+              {t("prices.cheapest", {
+                shop: cheapest[0],
+                price: formatPrice(cheapest[1]),
+              })}
+            </p>
+          )}
+          <ResponsiveContainer width="100%" height={180}>
+            <LineChart data={chartData}>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="var(--border)"
+                vertical={false}
+              />
+              <XAxis
+                dataKey="date"
+                tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                stroke="var(--border)"
+              />
+              <YAxis
+                tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                stroke="var(--border)"
+                width={48}
+                domain={["auto", "auto"]}
+              />
+              <Tooltip
+                formatter={(v: number) => formatPrice(v)}
+                contentStyle={{
+                  background: "var(--card)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
+                  fontSize: 12,
+                }}
+              />
+              {shopNames.map((s, i) => (
+                <Line
+                  key={s}
+                  type="monotone"
+                  dataKey={s}
+                  stroke={PALETTE[i % PALETTE.length]}
+                  strokeWidth={2}
+                  dot={{ r: 2 }}
+                  connectNulls
+                />
+              ))}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
       )}
 
       {pricesQ.isLoading ? (
