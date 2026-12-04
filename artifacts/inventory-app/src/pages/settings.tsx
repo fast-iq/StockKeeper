@@ -2,6 +2,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { PriceDisplaySettings } from "@/components/PriceDisplaySettings";
 import { DataExchange } from "@/components/DataExchange";
+import { AndroidAppDownload } from "@/components/AndroidAppDownload";
 import { getGetMeQueryKey, useGetMe } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -416,6 +417,8 @@ export default function SettingsPage() {
             <PriceDisplaySettings />
 
             <DataExchange />
+
+            <AndroidAppDownload />
 
             <div className="flex justify-end">
               <Button

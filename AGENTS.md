@@ -153,6 +153,23 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Скачивание APK из настроек (04.12.2026)
+
+- **Задача**: дать пользователю кнопку «Скачать APK» в разделе настроек (раньше APK был доступен
+  только как artifact Actions — требует входа в GitHub и живёт 90 дней).
+- **Механика**: `android.yml` после upload-artifact публикует APK в rolling GitHub-release
+  `latest-apk` (prerelease; первый прогон `gh release create ... || true`, далее
+  `gh release upload --clobber`). `permissions: contents: write` — нужен для публикации релиза.
+  Публичные ассеты публичного репо отдаются без авторизации → ссылка
+  `https://github.com/fast-iq/StockKeeper/releases/download/latest-apk/stockkeeper-debug.apk`
+  работает в браузере телефона напрямую.
+- **UI**: `components/AndroidAppDownload.tsx` (карточка в `settings.tsx` после DataExchange, ru/en
+  ключи `androidApp.*`). Кнопка ведёт на статический URL ассета — не зависит от API; метаданные
+  (дата/размер сборки) подтягиваются best-effort с `api.github.com/releases/tags/latest-apk`
+  (10 с AbortController, ошибка молча прячет строку метаданных).
+- **Проверки**: гейт (format/lint 0-0/typecheck/test/build/audit/frozen) — см. ниже; шаг релиза
+  исполнится в первом же прогоне «Android APK», затем проверить загрузку ассета по URL.
+
 ### Фиксы падений CI после push (04.12.2026)
 
 - **Симптом**: на `82316c9` упали job'ы «Backup restore (PostgreSQL)» (4 языковых сценария)

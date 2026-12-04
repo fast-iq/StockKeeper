@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-apk:
@@ -64,3 +64,18 @@ jobs:
           name: stockkeeper-debug-apk
           path: artifacts/inventory-app/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 90
+
+      # Rolling public release so the Settings page offers a direct download
+      # (assets of a public repo need no GitHub login). First run creates the
+      # release with the asset; later runs just replace the asset.
+      - name: Publish rolling latest-apk release
+        timeout-minutes: 5
+        run: |
+          cp artifacts/inventory-app/android/app/build/outputs/apk/debug/app-debug.apk stockkeeper-debug.apk
+          export GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
+          gh release create latest-apk \
+            --title "StockKeeper Android (debug)" \
+            --prerelease \
+            --notes "Актуальная debug-сборка APK: обновляется автоматически при каждой сборке из main. Ставится поверх установленного приложения." \
+            stockkeeper-debug.apk || true
+          gh release upload latest-apk stockkeeper-debug.apk --clobber

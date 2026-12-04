@@ -434,5 +434,13 @@
     "empty": "No units yet",
     "emptyHint": "Add a unit to pick it in the item card",
     "manage": "Manage units"
+  },
+  "androidApp": {
+    "title": "Android app",
+    "description": "Debug build (APK) to install on your phone. It opens the deployed site and supports native barcode scanning (Google Play Services required).",
+    "download": "Download APK",
+    "buildInfo": "Build from {{date}}, {{size}}",
+    "note": "Updates install over the existing app without deleting your data.",
+    "releasePage": "Build history on GitHub"
   }
 }
