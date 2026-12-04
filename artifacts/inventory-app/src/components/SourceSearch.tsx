@@ -12,8 +12,10 @@ import {
   getListItemsQueryKey,
   getGetRecentItemsQueryKey,
   getGetDashboardStatsQueryKey,
+  getListItemPricesQueryKey,
   type SourceSearchResultItem,
 } from "@workspace/api-client-react";
+import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +28,7 @@ import {
   ExternalLink,
   SlidersHorizontal,
   AlertTriangle,
+  RefreshCcw,
 } from "lucide-react";
 
 const errText = (e: unknown, fb: string) => {
@@ -151,6 +154,46 @@ export function SourceSearch({
     );
   };
 
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshedNote, setRefreshedNote] = useState<string | null>(null);
+  const refreshPrice = async () => {
+    if (itemId == null || !sourceId || refreshing) return;
+    setRefreshing(true);
+    setActionError(null);
+    setRefreshedNote(null);
+    try {
+      const res = await fetch(`/api/items/${itemId}/refresh-price`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sourceId: Number(sourceId) }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        updated?: boolean;
+        price?: number;
+        shopName?: string;
+        error?: string;
+      } | null;
+      if (!res.ok) {
+        setActionError(data?.error || t("sources.refreshFailed"));
+      } else if (data?.updated && data.price != null) {
+        qc.invalidateQueries({ queryKey: getGetItemQueryKey(itemId) });
+        qc.invalidateQueries({ queryKey: getListItemsQueryKey() });
+        qc.invalidateQueries({ queryKey: getListItemPricesQueryKey(itemId) });
+        qc.invalidateQueries({ queryKey: itemEventsQueryKey });
+        setRefreshedNote(
+          `${formatPrice(data.price)}${data.shopName ? ` · ${data.shopName}` : ""}`,
+        );
+        setTimeout(() => setRefreshedNote(null), 4000);
+      } else {
+        setActionError(t("sources.refreshNoPrice"));
+      }
+    } catch {
+      setActionError(t("sources.refreshFailed"));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const addSource = async (e: React.FormEvent) => {
     e.preventDefault();
     if (createSource.isPending) return;
@@ -266,7 +309,7 @@ export function SourceSearch({
               data-testid="input-source-qty"
             />
           </div>
-          <div className="space-y-1 flex items-end">
+          <div className="space-y-2 flex flex-col justify-end">
             <Button
               type="button"
               className="w-full"
@@ -281,6 +324,23 @@ export function SourceSearch({
               )}
               {t("sources.search")}
             </Button>
+            {mode === "detail" && itemId != null && (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={!sourceId || refreshing}
+                onClick={refreshPrice}
+                data-testid="button-refresh-price"
+              >
+                {refreshing ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <RefreshCcw className="w-4 h-4 mr-2" />
+                )}
+                {t("sources.refreshPrice")}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -304,6 +364,14 @@ export function SourceSearch({
             {mode === "new"
               ? t("sources.cardFilled")
               : t("sources.priceApplied")}
+          </p>
+        )}
+        {refreshedNote && (
+          <p
+            className="text-xs text-primary"
+            data-testid="text-price-refreshed"
+          >
+            {t("sources.refreshed", { note: refreshedNote })}
           </p>
         )}
       </div>

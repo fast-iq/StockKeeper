@@ -1,6 +1,13 @@
 import { Router, type IRouter } from "express";
-import { db, dataSourcesTable } from "@workspace/db";
+import {
+  db,
+  dataSourcesTable,
+  itemsTable,
+  itemPricesTable,
+  shopsTable,
+} from "@workspace/db";
 import { and, asc, eq } from "drizzle-orm";
+import { z } from "zod/v4";
 import {
   CreateDataSourceBody,
   SearchDataSourcesBody,
@@ -14,6 +21,8 @@ import {
   validateTemplateSyntax,
   SourceSearchError,
 } from "../services/source-search";
+import { shopKey } from "../services/price-selection";
+import { recordItemEvent } from "../services/item-events";
 
 const router: IRouter = Router();
 
@@ -225,5 +234,144 @@ router.delete("/data-sources/:id", requireAuth, async (req, res) => {
   }
   res.sendStatus(204);
 });
+
+// Фича 5: «обновить цену из источника» — сервер ищет товар по SKU/штрихкоду/
+// названию через выбранный источник, берёт первую цену, обновляет карточку,
+// пишет точку в историю цен (магазин = имя источника) и событие price.
+router.post(
+  "/items/:id/refresh-price",
+  requireAuth,
+  rateLimit({
+    name: "refresh-price",
+    windowMs: 60_000,
+    max: 30,
+    key: (req) => String(req.session.userId ?? req.ip ?? "unknown"),
+  }),
+  async (req, res) => {
+    const idParsed = z.coerce
+      .number()
+      .int()
+      .positive()
+      .safeParse(req.params.id);
+    const body = z
+      .object({ sourceId: z.number().int().positive() })
+      .safeParse(req.body);
+    if (!idParsed.success || !body.success) {
+      res.status(400).json({ error: "Invalid item or source id" });
+      return;
+    }
+    const userId = req.session.userId!;
+    const [item] = await db
+      .select({
+        id: itemsTable.id,
+        name: itemsTable.name,
+        sku: itemsTable.sku,
+        barcode: itemsTable.barcode,
+        price: itemsTable.price,
+      })
+      .from(itemsTable)
+      .where(
+        and(eq(itemsTable.id, idParsed.data), eq(itemsTable.userId, userId)),
+      );
+    if (!item) {
+      res.status(404).json({ error: "Item not found" });
+      return;
+    }
+    const [source] = await db
+      .select()
+      .from(dataSourcesTable)
+      .where(
+        and(
+          eq(dataSourcesTable.id, body.data.sourceId),
+          eq(dataSourcesTable.userId, userId),
+        ),
+      );
+    if (!source) {
+      res.status(404).json({ error: "Source not found" });
+      return;
+    }
+    const query =
+      item.sku?.trim() || item.barcode?.trim() || item.name?.trim() || "";
+    if (!query) {
+      res.status(400).json({ error: "Item has no SKU, barcode or name" });
+      return;
+    }
+    let outcome;
+    try {
+      outcome = await searchDataSource(source.urlTemplate, query);
+    } catch (error) {
+      if (error instanceof SourceSearchError) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
+      throw error;
+    }
+    const hit = outcome.results.find((r) => r.price != null && r.price > 0);
+    if (!hit || hit.price == null) {
+      res.json({
+        updated: false,
+        sourceError: outcome.sourceError ?? "no-price",
+        results: outcome.results.slice(0, 5),
+      });
+      return;
+    }
+    // Магазин с именем источника (создаётся при первой загрузке цены).
+    const nameKey = shopKey(source.name);
+    let [shop] = await db
+      .select({ id: shopsTable.id })
+      .from(shopsTable)
+      .where(
+        and(eq(shopsTable.userId, userId), eq(shopsTable.nameKey, nameKey)),
+      );
+    if (!shop) {
+      await db
+        .insert(shopsTable)
+        .values({ userId, nameKey, name: source.name })
+        .onConflictDoNothing({
+          target: [shopsTable.userId, shopsTable.nameKey],
+        });
+      [shop] = await db
+        .select({ id: shopsTable.id })
+        .from(shopsTable)
+        .where(
+          and(eq(shopsTable.userId, userId), eq(shopsTable.nameKey, nameKey)),
+        );
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    if (shop) {
+      // Одна точка на (товар, магазин, дата): повторное нажатие не плодит дубли.
+      const [existing] = await db
+        .select({ id: itemPricesTable.id, price: itemPricesTable.price })
+        .from(itemPricesTable)
+        .where(
+          and(
+            eq(itemPricesTable.itemId, item.id),
+            eq(itemPricesTable.shopId, shop.id),
+            eq(itemPricesTable.priceDate, today),
+          ),
+        );
+      if (!existing) {
+        await db.insert(itemPricesTable).values({
+          userId,
+          itemId: item.id,
+          shopId: shop.id,
+          price: hit.price,
+          priceDate: today,
+        });
+      }
+    }
+    await db
+      .update(itemsTable)
+      .set({ price: hit.price })
+      .where(and(eq(itemsTable.id, item.id), eq(itemsTable.userId, userId)));
+    await recordItemEvent(userId, item.id, "price", { price: hit.price });
+    res.json({
+      updated: true,
+      price: hit.price,
+      shopName: source.name,
+      url: hit.url,
+    });
+  },
+);
 
 export default router;
