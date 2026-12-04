@@ -15,5 +15,8 @@ RUN corepack pnpm --filter @workspace/inventory-app run build
 
 FROM caddy:2-alpine AS runtime
 
+# Alpine package fixes (Trivy HIGH gate) for the slim base.
+RUN apk update && apk upgrade --no-cache
+
 COPY deploy/docker/Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /workspace/artifacts/inventory-app/dist/public /srv

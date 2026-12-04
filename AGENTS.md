@@ -153,6 +153,31 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Фиксы падений CI после push (04.12.2026)
+
+- **Симптом**: на `82316c9` упали job'ы «Backup restore (PostgreSQL)» (4 языковых сценария)
+  и Trivy-гейт в docker-publish (первый реальный прогон новых CI-механик).
+- **Языковой браузерный тест и пункты сайдбара**: `artifacts/inventory-app/tests/language.browser.test.mjs`
+  жёстко ждёт 6 ссылок мобильного drawer'а (`toHaveCount(6)`); страница «Единицы измерения» добавила
+  седьмую (navItems) → падали все 4 сценария, идущих через `assertMobileNavigation`. Фикс: 7 + ключ
+  `units` в цикл проверки пунктов. **Инвариант на будущее: любое изменение списка `navItems` в
+  `Sidebar.tsx` требует синхронного `toHaveCount` в этом тесте.**
+- **Trivy-гейт сработал как задуман**: API-образ — 19 HIGH `node-tar` **не из lockfile**, а из npm,
+  встроенного в базовый `node:24-bookworm-slim` (trivy сканирует `/usr/local/lib/node_modules/npm`),
+  плюс 6 HIGH Debian-12 (выпущены исправления point-release). Фикс в `deploy/docker/Dockerfile.api`
+  (runtime-слой): `apt-get upgrade` + удаление `/usr/local/lib/node_modules` и симлинков
+  `npm/npx/corepack` (рантайму нужен только `node` — npm в prod-образе не нужен никогда).
+  `Dockerfile.web` (`caddy:2-alpine`): `apk update && apk upgrade`.
+- **Knip (первый прогон)**: помечает зависимости из `pnpm-workspace.yaml` catalog как unused
+  (`catalog:`-ссылки не понимает). В `knip.json` исключены проверки зависимостей
+  (`exclude: [dependencies, devDependencies, peerDependencies, optionalDependencies]`),
+  игнор — перегенерируемый `.generated` mockup-sandbox; job остаётся `continue-on-error`.
+- **Проверки**: 14 сценариев `language.browser.test.mjs` локально на изолированном
+  embedded-Postgres (loopback :5434, роль `transfer_test`, `NODE_ENV=test`,
+  `TRANSFER_TEST_DATABASE_URL`) — pass 14 / fail 0; полный гейт (format/lint 0-0/typecheck/
+  test 6 наборов fail 0/build/audit 0/frozen-lockfile) — GATE-OK. Итог CI после push —
+  дозеленять по факту прогонов (docker-образы локально не собрать, trivy/apk — только в CI).
+
 ### Мажорные обновления пакетов — по одному с прогоном (04.12.2026)
 
 - **Принято и GATE-OK (полный прогон после каждого):** react-resizable-panels 2→4

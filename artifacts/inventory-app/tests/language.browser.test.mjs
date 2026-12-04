@@ -169,12 +169,13 @@ async function assertMobileNavigation(session, text) {
   await expect(
     drawer.getByRole("heading", { name: text.nav.navigation, exact: true }),
   ).toBeVisible();
-  await expect(drawer.getByRole("link")).toHaveCount(6);
+  await expect(drawer.getByRole("link")).toHaveCount(7);
   for (const key of [
     "overview",
     "inventory",
     "categories",
     "locations",
+    "units",
     "shopping",
     "settings",
   ]) {

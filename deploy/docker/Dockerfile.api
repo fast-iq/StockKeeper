@@ -10,6 +10,15 @@ RUN corepack pnpm --filter @workspace/api-server deploy --prod --legacy /runtime
 
 FROM node:24-bookworm-slim AS runtime
 
+# Debian point-release fixes (Trivy HIGH gate) + drop npm/corepack: the runtime
+# only executes `node dist/index.mjs`, and the bundled npm ships vulnerable
+# node-tar which would otherwise be flagged in every scan.
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=8080
