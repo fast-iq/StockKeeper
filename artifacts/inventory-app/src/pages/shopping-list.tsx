@@ -4,11 +4,13 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import {
   useListShoppingList,
   getListShoppingListQueryKey,
+  getListItemsQueryKey,
   useAddToShoppingList,
   useUpdateShoppingListItem,
   useDeleteShoppingListItem,
   useClearCheckedShoppingList,
 } from "@workspace/api-client-react";
+import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
@@ -73,6 +75,30 @@ export default function ShoppingListPage() {
 
   const handleToggle = (id: number, checked: boolean) => {
     update.mutate({ id, data: { checked } }, { onSuccess: invalidate });
+  };
+
+  const [purchasingId, setPurchasingId] = useState<number | null>(null);
+  const handlePurchase = async (id: number) => {
+    setPurchasingId(id);
+    try {
+      const res = await fetch(`/api/shopping-list/${id}/purchase`, {
+        method: "POST",
+      });
+      if (!res.ok) {
+        toast({
+          title: t("shopping.purchaseFailed"),
+          variant: "destructive",
+        });
+        return;
+      }
+      invalidate();
+      queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+      queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
+    } catch {
+      toast({ title: t("shopping.purchaseFailed"), variant: "destructive" });
+    } finally {
+      setPurchasingId(null);
+    }
   };
 
   const handleDelete = (id: number) => {
@@ -216,6 +242,12 @@ export default function ShoppingListPage() {
                     item={item}
                     onToggle={handleToggle}
                     onDelete={handleDelete}
+                    onPurchase={
+                      item.itemId != null
+                        ? () => handlePurchase(item.id)
+                        : undefined
+                    }
+                    purchaseBusy={purchasingId === item.id}
                     onNoteChange={(id, note) =>
                       update.mutate(
                         { id, data: { note } },
@@ -287,13 +319,18 @@ function ShoppingRow({
   item,
   onToggle,
   onDelete,
+  onPurchase,
+  purchaseBusy,
   onNoteChange,
 }: {
   item: SLItem;
   onToggle: (id: number, checked: boolean) => void;
   onDelete: (id: number) => void;
+  onPurchase?: () => void;
+  purchaseBusy?: boolean;
   onNoteChange: (id: number, note: string | null) => void;
 }) {
+  const { t } = useTranslation();
   const [editingNote, setEditingNote] = useState(false);
   const [noteVal, setNoteVal] = useState(item.note ?? "");
 
@@ -368,6 +405,23 @@ function ShoppingRow({
           </div>
         )}
       </div>
+      {onPurchase && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 shrink-0 gap-1.5 text-xs opacity-0 group-hover:opacity-100 transition-opacity"
+          disabled={purchaseBusy}
+          title={t("shopping.purchaseHint")}
+          onClick={onPurchase}
+        >
+          {purchaseBusy ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <CheckSquare className="w-3.5 h-3.5" />
+          )}
+          {t("shopping.purchased")}
+        </Button>
+      )}
       <Button
         variant="ghost"
         size="icon"

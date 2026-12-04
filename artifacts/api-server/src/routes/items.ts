@@ -127,6 +127,7 @@ function serializeItem(item: {
   photoUrl?: string | null;
   quantity: number;
   price?: number | null;
+  minQuantity?: number | null;
   unitId?: number | null;
   unitSymbol?: string | null;
   unitName?: string | null;
@@ -147,6 +148,7 @@ function serializeItem(item: {
   return {
     ...item,
     photoUrl: item.photoUrl ?? null,
+    minQuantity: item.minQuantity ?? null,
     unitId: item.unitId ?? null,
     unitSymbol: item.unitSymbol ?? null,
     unitName: item.unitName ?? null,
@@ -204,6 +206,7 @@ router.get("/items", requireAuth, async (req, res): Promise<void> => {
       photoUrl: itemsTable.photoUrl,
       quantity: itemsTable.quantity,
       price: itemsTable.price,
+      minQuantity: itemsTable.minQuantity,
       unitId: itemsTable.unitId,
       unitSymbol: unitsTable.symbol,
       unitName: unitsTable.name,
@@ -391,6 +394,7 @@ router.get("/items/:id", requireAuth, async (req, res): Promise<void> => {
       photoUrl: itemsTable.photoUrl,
       quantity: itemsTable.quantity,
       price: itemsTable.price,
+      minQuantity: itemsTable.minQuantity,
       unitId: itemsTable.unitId,
       unitSymbol: unitsTable.symbol,
       unitName: unitsTable.name,

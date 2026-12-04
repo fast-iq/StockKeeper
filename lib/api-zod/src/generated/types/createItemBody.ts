@@ -15,6 +15,11 @@ export interface CreateItemBody {
   quantity: number;
   /**
      * @minimum 0
+     * @nullable
+     */
+  minQuantity?: number | null;
+  /**
+     * @minimum 0
      * @maximum 999999999999.99
      * @nullable
      */

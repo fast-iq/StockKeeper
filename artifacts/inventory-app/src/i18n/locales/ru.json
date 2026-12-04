@@ -99,7 +99,9 @@
     "emptyInventory": "Склад пуст. Начните добавлять товары.",
     "editDetails": "Редактировать",
     "deleteItem": "Удалить",
-    "confirmDelete": "Вы уверены, что хотите удалить этот товар?"
+    "confirmDelete": "Вы уверены, что хотите удалить этот товар?",
+    "lowStock": "мало",
+    "lowStockHint": "Остаток не выше минимума ({min})"
   },
   "categories": {
     "title": "Организация категорий",
@@ -194,7 +196,10 @@
     "itemUpdated": "Товар успешно обновлён",
     "updateFailed": "Ошибка при обновлении",
     "failedQuantity": "Не удалось обновить количество",
-    "quantityLabel": "Количество"
+    "quantityLabel": "Количество",
+    "minQuantityLabel": "Мин. остаток",
+    "minQuantityPlaceholder": "не задан",
+    "minQuantityHint": "При остатке ≤ минимума — бейдж «мало» в списке и учёт на дашборде."
   },
   "admin": {
     "title": "ПАНЕЛЬ АДМИНИСТРАТОРА",
@@ -242,7 +247,10 @@
     "confirmClearAll": "Удалить все записи из списка покупок?",
     "addFailed": "Не удалось добавить",
     "deleteFailed": "Не удалось удалить",
-    "fromInventory": "Из склада"
+    "fromInventory": "Из склада",
+    "purchased": "Куплено",
+    "purchaseHint": "Зачислить количество в остаток товара и отметить запись",
+    "purchaseFailed": "Не удалось отметить покупку"
   },
   "settings": {
     "title": "Настройки аккаунта",

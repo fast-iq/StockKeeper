@@ -33,6 +33,7 @@ export * from './loginBody';
 export * from './messageResponse';
 export * from './priceSettings';
 export * from './priceSettingsMode';
+export * from './purchaseShoppingListItem200';
 export * from './registerBody';
 export * from './resetPasswordBody';
 export * from './searchDataSourceBody';

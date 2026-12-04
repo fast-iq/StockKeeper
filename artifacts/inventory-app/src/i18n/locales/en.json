@@ -99,7 +99,9 @@
     "emptyInventory": "Your inventory is empty. Start adding items.",
     "editDetails": "Edit Details",
     "deleteItem": "Delete Item",
-    "confirmDelete": "Are you sure you want to delete this item?"
+    "confirmDelete": "Are you sure you want to delete this item?",
+    "lowStock": "low",
+    "lowStockHint": "Stock is at or below minimum ({min})"
   },
   "categories": {
     "title": "Category Organization",
@@ -194,7 +196,10 @@
     "itemUpdated": "Item updated successfully",
     "updateFailed": "Update failed",
     "failedQuantity": "Failed to update quantity",
-    "quantityLabel": "Quantity"
+    "quantityLabel": "Quantity",
+    "minQuantityLabel": "Minimum stock",
+    "minQuantityPlaceholder": "not set",
+    "minQuantityHint": "When stock ≤ minimum the list shows a “low” badge and dashboard counts it."
   },
   "admin": {
     "title": "ADMIN PANEL",
@@ -242,7 +247,10 @@
     "confirmClearAll": "Remove all entries from the shopping list?",
     "addFailed": "Failed to add",
     "deleteFailed": "Failed to delete",
-    "fromInventory": "From inventory"
+    "fromInventory": "From inventory",
+    "purchased": "Purchased",
+    "purchaseHint": "Add quantity to item stock and check the entry off",
+    "purchaseFailed": "Failed to mark purchase"
   },
   "settings": {
     "title": "Account Settings",

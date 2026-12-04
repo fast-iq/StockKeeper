@@ -750,6 +750,43 @@ paths:
         "204":
           description: Cleared
 
+  /shopping-list/{id}/purchase:
+    post:
+      operationId: purchaseShoppingListItem
+      tags: [shopping-list]
+      summary: >-
+        Mark linked item as purchased: add entry quantity to the item stock
+        (purchase event in journal) and check the entry off
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Purchased
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  quantity:
+                    type: integer
+                required:
+                  - quantity
+        "400":
+          description: Entry has no linked item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /shopping-list/{id}:
     patch:
       operationId: updateShoppingListItem
@@ -1404,6 +1441,9 @@ components:
           type: ["number", "null"]
           minimum: 0
           maximum: 999999999999.99
+        minQuantity:
+          type: ["integer", "null"]
+          minimum: 0
         photoUrl:
           type: ["string", "null"]
         unitId:
@@ -1465,6 +1505,9 @@ components:
           type: ["string", "null"]
         quantity:
           type: integer
+        minQuantity:
+          type: ["integer", "null"]
+          minimum: 0
         price:
           type: ["number", "null"]
           minimum: 0
@@ -1502,6 +1545,9 @@ components:
           type: ["string", "null"]
         quantity:
           type: integer
+        minQuantity:
+          type: ["integer", "null"]
+          minimum: 0
         price:
           type: ["number", "null"]
           minimum: 0

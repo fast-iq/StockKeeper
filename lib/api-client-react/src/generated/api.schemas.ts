@@ -119,6 +119,11 @@ export interface CreateItemBody {
   quantity: number;
   /**
      * @minimum 0
+     * @nullable
+     */
+  minQuantity?: number | null;
+  /**
+     * @minimum 0
      * @maximum 999999999999.99
      * @nullable
      */
@@ -357,6 +362,11 @@ export interface Item {
      * @nullable
      */
   price?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  minQuantity?: number | null;
   /** @nullable */
   photoUrl?: string | null;
   /** @nullable */
@@ -395,6 +405,11 @@ export interface UpdateItemBody {
   /** @nullable */
   description?: string | null;
   quantity?: number;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  minQuantity?: number | null;
   /**
      * @minimum 0
      * @maximum 999999999999.99
@@ -543,6 +558,10 @@ export type ListItemsParams = {
 
 export type GetRecentItemsParams = {
   limit?: number;
+};
+
+export type PurchaseShoppingListItem200 = {
+  quantity: number;
 };
 
 export type GetSourcePhotoParams = {

@@ -592,6 +592,14 @@ function ItemRow({ item }: { item: Item }) {
               </span>
             ) : null}
           </span>
+          {item.minQuantity != null && item.quantity <= item.minQuantity ? (
+            <span
+              className="text-[10px] font-semibold uppercase text-amber-500"
+              title={t("inventory.lowStockHint", { min: item.minQuantity })}
+            >
+              {t("inventory.lowStock")}
+            </span>
+          ) : null}
           {item.price != null && (
             <span
               className="ml-2 text-xs font-mono text-muted-foreground text-left"
@@ -776,6 +784,14 @@ function MobileItemCard({ item }: { item: Item }) {
               </span>
             ) : null}
           </span>
+          {item.minQuantity != null && item.quantity <= item.minQuantity ? (
+            <span
+              className="text-[10px] font-semibold uppercase text-amber-500"
+              title={t("inventory.lowStockHint", { min: item.minQuantity })}
+            >
+              {t("inventory.lowStock")}
+            </span>
+          ) : null}
           {item.price != null && (
             <span
               className="ml-2 text-xs font-mono text-muted-foreground text-left"

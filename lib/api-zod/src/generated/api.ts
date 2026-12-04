@@ -206,6 +206,8 @@ export const previewDataImportResponseDataUnitsMax = 10000;
 
 export const previewDataImportResponseDataItemsItemOneCopySourceIdMin = 1;
 
+export const previewDataImportResponseDataItemsItemOneMinQuantityMin = 0;
+
 export const previewDataImportResponseDataItemsItemOnePriceMin = 0;
 export const previewDataImportResponseDataItemsItemOnePriceMax = 999999999999.99;
 
@@ -252,6 +254,7 @@ export const PreviewDataImportResponse = zod.object({
   "name": zod.string(),
   "description": zod.string().nullish(),
   "quantity": zod.int(),
+  "minQuantity": zod.int().min(previewDataImportResponseDataItemsItemOneMinQuantityMin).nullish(),
   "price": zod.number().min(previewDataImportResponseDataItemsItemOnePriceMin).max(previewDataImportResponseDataItemsItemOnePriceMax).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
@@ -316,6 +319,8 @@ export const importDataBodyDataUnitsMax = 10000;
 
 export const importDataBodyDataItemsItemOneCopySourceIdMin = 1;
 
+export const importDataBodyDataItemsItemOneMinQuantityMin = 0;
+
 export const importDataBodyDataItemsItemOnePriceMin = 0;
 export const importDataBodyDataItemsItemOnePriceMax = 999999999999.99;
 
@@ -362,6 +367,7 @@ export const ImportDataBody = zod.object({
   "name": zod.string(),
   "description": zod.string().nullish(),
   "quantity": zod.int(),
+  "minQuantity": zod.int().min(importDataBodyDataItemsItemOneMinQuantityMin).nullish(),
   "price": zod.number().min(importDataBodyDataItemsItemOnePriceMin).max(importDataBodyDataItemsItemOnePriceMax).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
@@ -675,6 +681,8 @@ export const listItemsResponsePriceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[
 export const listItemsResponsePriceMin = 0;
 export const listItemsResponsePriceMax = 999999999999.99;
 
+export const listItemsResponseMinQuantityMin = 0;
+
 
 
 export const ListItemsResponseItem = zod.object({
@@ -686,6 +694,7 @@ export const ListItemsResponseItem = zod.object({
   "description": zod.string().nullable(),
   "quantity": zod.int(),
   "price": zod.number().min(listItemsResponsePriceMin).max(listItemsResponsePriceMax).nullish(),
+  "minQuantity": zod.int().min(listItemsResponseMinQuantityMin).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
   "unitSymbol": zod.string().nullish(),
@@ -712,6 +721,8 @@ export const ListItemsResponse = zod.array(ListItemsResponseItem)
  */
 export const createItemBodyCopySourceIdMin = 1;
 
+export const createItemBodyMinQuantityMin = 0;
+
 export const createItemBodyPriceMin = 0;
 export const createItemBodyPriceMax = 999999999999.99;
 
@@ -722,6 +733,7 @@ export const CreateItemBody = zod.object({
   "name": zod.string(),
   "description": zod.string().nullish(),
   "quantity": zod.int(),
+  "minQuantity": zod.int().min(createItemBodyMinQuantityMin).nullish(),
   "price": zod.number().min(createItemBodyPriceMin).max(createItemBodyPriceMax).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
@@ -739,6 +751,8 @@ export const createItemResponsePriceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-
 export const createItemResponsePriceMin = 0;
 export const createItemResponsePriceMax = 999999999999.99;
 
+export const createItemResponseMinQuantityMin = 0;
+
 
 
 export const CreateItemResponse = zod.object({
@@ -750,6 +764,7 @@ export const CreateItemResponse = zod.object({
   "description": zod.string().nullable(),
   "quantity": zod.int(),
   "price": zod.number().min(createItemResponsePriceMin).max(createItemResponsePriceMax).nullish(),
+  "minQuantity": zod.int().min(createItemResponseMinQuantityMin).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
   "unitSymbol": zod.string().nullish(),
@@ -781,6 +796,8 @@ export const getItemResponsePriceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-[0-
 export const getItemResponsePriceMin = 0;
 export const getItemResponsePriceMax = 999999999999.99;
 
+export const getItemResponseMinQuantityMin = 0;
+
 
 
 export const GetItemResponse = zod.object({
@@ -792,6 +809,7 @@ export const GetItemResponse = zod.object({
   "description": zod.string().nullable(),
   "quantity": zod.int(),
   "price": zod.number().min(getItemResponsePriceMin).max(getItemResponsePriceMax).nullish(),
+  "minQuantity": zod.int().min(getItemResponseMinQuantityMin).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
   "unitSymbol": zod.string().nullish(),
@@ -819,6 +837,8 @@ export const UpdateItemParams = zod.object({
   "id": zod.coerce.number().int()
 })
 
+export const updateItemBodyMinQuantityMin = 0;
+
 export const updateItemBodyPriceMin = 0;
 export const updateItemBodyPriceMax = 999999999999.99;
 
@@ -828,6 +848,7 @@ export const UpdateItemBody = zod.object({
   "name": zod.string().optional(),
   "description": zod.string().nullish(),
   "quantity": zod.int().optional(),
+  "minQuantity": zod.int().min(updateItemBodyMinQuantityMin).nullish(),
   "price": zod.number().min(updateItemBodyPriceMin).max(updateItemBodyPriceMax).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
@@ -845,6 +866,8 @@ export const updateItemResponsePriceDateRegExp = new RegExp('^[0-9]{4}-[0-9]{2}-
 export const updateItemResponsePriceMin = 0;
 export const updateItemResponsePriceMax = 999999999999.99;
 
+export const updateItemResponseMinQuantityMin = 0;
+
 
 
 export const UpdateItemResponse = zod.object({
@@ -856,6 +879,7 @@ export const UpdateItemResponse = zod.object({
   "description": zod.string().nullable(),
   "quantity": zod.int(),
   "price": zod.number().min(updateItemResponsePriceMin).max(updateItemResponsePriceMax).nullish(),
+  "minQuantity": zod.int().min(updateItemResponseMinQuantityMin).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
   "unitSymbol": zod.string().nullish(),
@@ -909,6 +933,8 @@ export const getRecentItemsResponsePriceDateRegExp = new RegExp('^[0-9]{4}-[0-9]
 export const getRecentItemsResponsePriceMin = 0;
 export const getRecentItemsResponsePriceMax = 999999999999.99;
 
+export const getRecentItemsResponseMinQuantityMin = 0;
+
 
 
 export const GetRecentItemsResponseItem = zod.object({
@@ -920,6 +946,7 @@ export const GetRecentItemsResponseItem = zod.object({
   "description": zod.string().nullable(),
   "quantity": zod.int(),
   "price": zod.number().min(getRecentItemsResponsePriceMin).max(getRecentItemsResponsePriceMax).nullish(),
+  "minQuantity": zod.int().min(getRecentItemsResponseMinQuantityMin).nullish(),
   "photoUrl": zod.string().nullish(),
   "unitId": zod.int().nullish(),
   "unitSymbol": zod.string().nullish(),
@@ -996,6 +1023,18 @@ export const AddToShoppingListResponse = zod.object({
  * @summary Clear all checked items
  */
 export const ClearCheckedShoppingListResponse = zod.void()
+
+
+/**
+ * @summary Mark linked item as purchased: add entry quantity to the item stock (purchase event in journal) and check the entry off
+ */
+export const PurchaseShoppingListItemParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const PurchaseShoppingListItemResponse = zod.object({
+  "quantity": zod.int()
+})
 
 
 /**

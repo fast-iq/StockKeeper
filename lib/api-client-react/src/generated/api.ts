@@ -45,6 +45,7 @@ import type {
   LoginBody,
   MessageResponse,
   PriceSettings,
+  PurchaseShoppingListItem200,
   RegisterBody,
   ResetPasswordBody,
   SearchDataSourceBody,
@@ -2728,6 +2729,78 @@ export const useClearCheckedShoppingList = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getClearCheckedShoppingListMutationOptions(options));
+    }
+
+export const getPurchaseShoppingListItemUrl = (id: number,) => {
+
+
+
+
+  return `/api/shopping-list/${id}/purchase`
+}
+
+/**
+ * @summary Mark linked item as purchased: add entry quantity to the item stock (purchase event in journal) and check the entry off
+ */
+export const purchaseShoppingListItem = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<PurchaseShoppingListItem200> => {
+
+  return customFetch<PurchaseShoppingListItem200>(getPurchaseShoppingListItemUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPurchaseShoppingListItemMutationKey = () => ['purchaseShoppingListItem'] as const;
+
+export const getPurchaseShoppingListItemMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseShoppingListItem>>, TError,PurchaseShoppingListItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof purchaseShoppingListItem>>, TError,PurchaseShoppingListItemMutationVariables, TContext> => {
+
+const mutationKey = getPurchaseShoppingListItemMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof purchaseShoppingListItem>>, PurchaseShoppingListItemMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  purchaseShoppingListItem(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PurchaseShoppingListItemMutationResult = NonNullable<Awaited<ReturnType<typeof purchaseShoppingListItem>>>
+
+    export type PurchaseShoppingListItemMutationError = ErrorType<ErrorResponse>
+    export type PurchaseShoppingListItemMutationVariables = {id: number}
+
+    /** @summary Mark linked item as purchased: add entry quantity to the item stock (purchase event in journal) and check the entry off */
+export const usePurchaseShoppingListItem = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof purchaseShoppingListItem>>, TError,PurchaseShoppingListItemMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof purchaseShoppingListItem>>,
+        TError,
+        PurchaseShoppingListItemMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPurchaseShoppingListItemMutationOptions(options));
     }
 
 export const getUpdateShoppingListItemUrl = (id: number,) => {

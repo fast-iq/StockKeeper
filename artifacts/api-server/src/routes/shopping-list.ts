@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { db, shoppingListTable, itemsTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { requireAuth } from "../middlewares/auth";
+import { recordItemEvent } from "../services/item-events";
 import {
   AddToShoppingListBody,
   UpdateShoppingListItemBody,
@@ -75,6 +76,78 @@ router.delete(
         ),
       );
     res.sendStatus(204);
+  },
+);
+
+// POST /shopping-list/:id/purchase — покупка совершена: кладём количество
+// записи в остаток связанного товара (событие purchase) и ставим галочку.
+router.post(
+  "/shopping-list/:id/purchase",
+  requireAuth,
+  async (req, res): Promise<void> => {
+    const userId = req.session.userId!;
+    const entryId = Number(req.params.id);
+    if (!Number.isInteger(entryId) || entryId <= 0) {
+      res.status(400).json({ error: "Invalid id" });
+      return;
+    }
+
+    const result = await db.transaction(async (tx) => {
+      const [entry] = await tx
+        .select()
+        .from(shoppingListTable)
+        .where(
+          and(
+            eq(shoppingListTable.id, entryId),
+            eq(shoppingListTable.userId, userId),
+          ),
+        )
+        .for("key share");
+      if (!entry) return { status: 404 as const };
+      if (entry.itemId == null) return { status: 400 as const };
+
+      const [item] = await tx
+        .update(itemsTable)
+        .set({
+          quantity: sql`${itemsTable.quantity} + ${entry.quantity}`,
+        })
+        .where(
+          and(eq(itemsTable.id, entry.itemId), eq(itemsTable.userId, userId)),
+        )
+        .returning({ quantity: itemsTable.quantity });
+      if (!item) return { status: 404 as const };
+
+      await tx
+        .update(shoppingListTable)
+        .set({ checked: true })
+        .where(
+          and(
+            eq(shoppingListTable.id, entryId),
+            eq(shoppingListTable.userId, userId),
+          ),
+        );
+
+      return { status: 200 as const, entry, quantity: item.quantity };
+    });
+
+    if (result.status !== 200) {
+      res
+        .status(result.status)
+        .json(
+          result.status === 400
+            ? { error: "Entry has no linked item" }
+            : { error: "Not found" },
+        );
+      return;
+    }
+
+    await recordItemEvent(userId, result.entry.itemId!, "purchase", {
+      delta: result.entry.quantity,
+      quantityAfter: result.quantity,
+      reason: result.entry.note,
+    });
+
+    res.json({ quantity: result.quantity });
   },
 );
 

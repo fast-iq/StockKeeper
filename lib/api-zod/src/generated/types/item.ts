@@ -27,6 +27,11 @@ export interface Item {
      * @nullable
      */
   price?: number | null;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  minQuantity?: number | null;
   /** @nullable */
   photoUrl?: string | null;
   /** @nullable */

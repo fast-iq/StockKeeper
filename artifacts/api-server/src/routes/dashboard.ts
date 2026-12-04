@@ -36,7 +36,7 @@ router.get("/dashboard/stats", requireAuth, async (req, res): Promise<void> => {
     .select({ lowStockItems: count(itemsTable.id) })
     .from(itemsTable)
     .where(
-      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.quantity} <= 2`,
+      sql`${itemsTable.userId} = ${userId} AND ${itemsTable.quantity} <= COALESCE(${itemsTable.minQuantity}, 2)`,
     );
 
   res.json({

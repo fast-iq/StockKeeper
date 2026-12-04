@@ -266,12 +266,31 @@ export default function ItemDetailPage() {
       return;
     }
 
+    const minQtyRaw = String(formData.get("minQuantity") ?? "").trim();
+    let minQuantity: number | null = null;
+    if (minQtyRaw !== "") {
+      minQuantity = Number(minQtyRaw);
+      if (
+        !Number.isInteger(minQuantity) ||
+        minQuantity < 0 ||
+        minQuantity > 2147483647
+      ) {
+        toast({
+          title: t("itemDetail.minQuantityLabel"),
+          description: t("itemNew.quantityNotInteger"),
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     const data = {
       name: formData.get("name") as string,
       description: (formData.get("description") as string) || null,
       photoUrl: (formData.get("photoUrl") as string) || null,
       price: parsedPrice.value,
       quantity: quantityNum,
+      minQuantity,
       unitId: unitIdVal && unitIdVal !== "none" ? Number(unitIdVal) : null,
       locationId:
         locationIdVal && locationIdVal !== "none"
@@ -563,6 +582,23 @@ export default function ItemDetailPage() {
                         />
                         <p className="text-xs text-muted-foreground">
                           {t("price.hint")}
+                        </p>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="min-quantity-edit">
+                          {t("itemDetail.minQuantityLabel")}
+                        </Label>
+                        <Input
+                          id="min-quantity-edit"
+                          name="minQuantity"
+                          type="text"
+                          inputMode="numeric"
+                          defaultValue={item.minQuantity?.toString() ?? ""}
+                          placeholder={t("itemDetail.minQuantityPlaceholder")}
+                          className="font-mono bg-background"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          {t("itemDetail.minQuantityHint")}
                         </p>
                       </div>
                       <div className="space-y-2">
