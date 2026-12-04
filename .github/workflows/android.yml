@@ -11,13 +11,17 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-apk:
     name: Build debug APK
     runs-on: ubuntu-24.04
     if: github.repository_owner == 'fast-iq'
+    # contents:write нужен только шагу публикации rolling-релиза (Scorecard
+    # Token-Permissions: write держим минимальным пятном, не на весь workflow).
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
