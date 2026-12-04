@@ -170,7 +170,7 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   `Dockerfile.web` (`caddy:2-alpine`): `apk update && apk upgrade`.
 - **Второй прогон гейта**: web-образ — алпийские пакеты чистые, но 1 HIGH в самом `/usr/bin/caddy`
   (gobinary-скан: `golang.org/x/net v0.60.0`, CVE-2026-78661; фикс 0.62.0 есть только в master caddy,
-  в релизе v2.11.9 — нет). Решение: в `Dockerfile.web` добавлена сборочная стадия `golang:1.25-alpine`
+  в релизе v2.11.9 — нет). Решение: в `Dockerfile.web` добавлена сборочная стадия `golang:1.26-alpine`
   — клон caddy `ARG CADDY_VERSION=v2.11.9` + `go get golang.org/x/net@v0.62.0` + статическая сборка,
   бинарь подменяется в runtime. Когда релизный caddy понесёт x/net ≥0.62 — стадию удалить,
   `CADDY_VERSION` поднимать вместе с тегом базового образа. `.trivyignore` для этого не использовать.
