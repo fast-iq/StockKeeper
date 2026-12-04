@@ -1,0 +1,4 @@
+# Trivy image-scan exceptions (CI: docker-publish.yml "scan" job).
+# ONLY explicit CVE IDs are honored here — regex/wildcard lines are
+# silently ignored by trivy. Add an ID only when the upstream fix is
+# not yet available and the finding is not exploitable in our runtime.
