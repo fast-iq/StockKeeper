@@ -153,6 +153,35 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Санитария security-алертов + мелкие обновления (04.12.2026)
+
+- **CodeQL (7 открытых → 0)**: все закрыты как обоснованные FP/dismissed через API
+  (`PATCH /code-scanning/alerts/N`, значения `"false positive"|"used in tests"`, комментарий ≤280 симв.):
+  `source-search.ts:372` request-forgery — каждый хоп (стартовый URL и каждый redirect) проходит
+  `assertPublicHttpUrl` (инвариант 23), гард не моделируется анализатором; `decodeEntities` (double-escaping) —
+  декод в данные, рендер React-ом как текст, sink'ов нет; `session-cookie.test.mjs` ×2 — тест-харнес;
+  `app.ts` cookie — express-session сам подписывает/проверяет куку; `mockupPreviewPlugin` — build-time,
+  свои файлы через JSON.stringify; `custom-fetch.ts` ReDoS — анкерный `/\/+$/`, линеен.
+  **Новые CodeQL-алерты в этих местах — дисмиссить со ссылкой на это обоснование.**
+- **Scorecard Token-Permissions (3)**: top-level всех workflow = read-only; `contents: write`
+  уехал на job build-apk в `android.yml`, `packages: write` — на job publish в `docker-publish.yml`,
+  `codeql.yml` получил top-level `permissions: contents: read`.
+- **Security-Policy**: добавлен `SECURITY.md` (private reporting, scope, baseline).
+- **Осознанно не трогали (организационные Scorecard-проверки)**: Branch-Protection и Code-Review
+  ломают рабочий процесс прямого пуша в main — только по явному решению пользователя;
+  Fuzzing/Maintained/License/CII-Best-Practices/Binary-Artifacts (gradle wrapper, debug keystore) —
+  не кодовый долг.
+- **Обновления**: trivy в гейте v0.76.2→**v0.77.0** (asset-имена те же); knip 6.51.1; lucide-react 1.87.0;
+  thread-stream 4.2.1; **orval 8.22→8.51 перегенерировал клиент** (61 файл): новый вывод — `zod.int()`
+  вместо `zod.number()` для integer-полей, константы min/max, в заголовке без версии orval.
+  Сгенерированное не править вручную; совместимость доказана полным гейтом (typecheck+test+build).
+  `@types/node` 25 оставлен: рантайм образов — node 24, типы уже впереди рантайма, 26 — бессмысленная гонка.
+- **Android**: `versionCode 2` / `versionName "1.1"` (APK раздаётся публично из настроек — версии
+  бампить на каждый релизный коммит, см. правило пользователя о версионировании).
+- **Проверки**: codegen orval 8.51 прогнан (diff принят как детерминированный вывод новой версии),
+  полный гейт (format/lint 0-0/typecheck/test 6 наборов fail 0/build/audit 0/frozen) — GATE-OK.
+  Dependabot alerts: 0 открытых; Scorecard обновит свои проверки на следующем прогоне (push в main).
+
 ### Скачивание APK из настроек (04.12.2026)
 
 - **Задача**: дать пользователю кнопку «Скачать APK» в разделе настроек (раньше APK был доступен
