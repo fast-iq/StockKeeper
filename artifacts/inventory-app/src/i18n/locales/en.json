@@ -511,5 +511,12 @@
     "cancel": "Cancel",
     "invalidCode": "Invalid code",
     "setupFailed": "Could not start 2FA setup"
+  },
+  "quickScan": {
+    "stock": "In stock",
+    "notFound": "No item with barcode {code}",
+    "create": "Create item",
+    "toCard": "Open",
+    "close": "Close"
   }
 }

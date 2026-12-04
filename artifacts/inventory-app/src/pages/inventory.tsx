@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import {
   Search,
   Plus,
+  Minus,
   Filter,
   FolderTree,
   Package,
@@ -27,6 +28,8 @@ import {
   Trash2,
   MapPin,
   Copy,
+  Loader2,
+  X,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
@@ -42,6 +45,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
 import type { CategoryNode, Item } from "@workspace/api-client-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -79,6 +83,7 @@ export default function InventoryPage() {
     number | undefined
   >(undefined);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [scannedCode, setScannedCode] = useState<string | null>(null);
 
   const { data: categories } = useListCategories({
     query: { queryKey: getListCategoriesQueryKey() },
@@ -112,10 +117,18 @@ export default function InventoryPage() {
     clearTimeout(searchTimerRef.current);
     setSearch(value);
     setDebouncedSearch(value);
+    setScannedCode(value);
     // A scanned item must not be hidden by a previously selected shelf/category.
     setSelectedCategoryId(undefined);
     setSelectedLocationId(undefined);
   };
+
+  // Скан-режим: точное совпадение по штрихкоду -> +1/−1 прямо из списка,
+  // без открытия карточки (инвентаризация полки серией «щелчков»).
+  const exactScanMatch =
+    scannedCode && debouncedSearch === scannedCode
+      ? items?.find((item) => item.barcode === scannedCode)
+      : undefined;
 
   return (
     <ProtectedRoute>
@@ -260,6 +273,14 @@ export default function InventoryPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-muted/20">
+              {scannedCode && debouncedSearch === scannedCode && (
+                <ScanQuickBar
+                  code={scannedCode}
+                  item={exactScanMatch}
+                  loading={itemsLoading}
+                  onClose={() => setScannedCode(null)}
+                />
+              )}
               {itemsLoading ? (
                 <div className="space-y-3">
                   {[1, 2, 3, 4, 5].map((i) => (
@@ -813,5 +834,152 @@ function MobileItemCard({ item }: { item: Item }) {
         </div>
       </div>
     </article>
+  );
+}
+
+// Панель результата скана: найденный по штрихкоду товар receives +1/−1
+// без открытия карточки; ненайденный — предложение создать (штрихкод
+// передаётся в форму через ?barcode=).
+function ScanQuickBar({
+  code,
+  item,
+  loading,
+  onClose,
+}: {
+  code: string;
+  item: Item | undefined;
+  loading: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [pending, setPending] = useState<1 | -1 | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  const adjust = async (delta: 1 | -1) => {
+    if (!item || pending) return;
+    setPending(delta);
+    setFailed(false);
+    try {
+      const res = await fetch(`${BASE}/api/items/${item.id}/adjust`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ delta }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || String(res.status));
+      }
+      const updated = await res.json();
+      // Инвариант кэшей: список + кэш карточки + журнал.
+      queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+      queryClient.setQueryData<Item>(getGetItemQueryKey(item.id), (old) =>
+        old ? { ...old, quantity: updated.quantity } : old,
+      );
+      queryClient.invalidateQueries({
+        queryKey: itemEventsQueryKey,
+      });
+    } catch {
+      setFailed(true);
+      toast({ variant: "destructive", title: t("events.adjustFailed") });
+    } finally {
+      setPending(null);
+    }
+  };
+
+  return (
+    <div
+      className="mb-4 rounded-lg border border-border bg-card p-3 flex flex-wrap items-center gap-3"
+      data-testid="scan-quick-bar"
+    >
+      <div className="flex-1 min-w-40">
+        {loading ? (
+          <span className="text-sm text-muted-foreground">…</span>
+        ) : item ? (
+          <div className="min-w-0">
+            <p className="font-medium truncate" data-testid="scan-bar-name">
+              {item.name}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {t("quickScan.stock")}{" "}
+              <span
+                className="font-medium text-foreground"
+                data-testid="scan-bar-qty"
+              >
+                {item.quantity}
+              </span>
+              {item.location ? ` · ${item.location}` : ""}
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm" data-testid="scan-bar-notfound">
+            {t("quickScan.notFound", { code })}
+          </p>
+        )}
+      </div>
+      {!loading && item && (
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void adjust(-1)}
+            disabled={pending !== null}
+            data-testid="button-scan-minus"
+          >
+            {pending === -1 ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Minus className="w-4 h-4" />
+            )}
+          </Button>
+          <Button
+            size="sm"
+            onClick={() => void adjust(1)}
+            disabled={pending !== null}
+            data-testid="button-scan-plus"
+          >
+            {pending === 1 ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Plus className="w-4 h-4" />
+            )}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setLocation(`/items/${item.id}`)}
+          >
+            {t("quickScan.toCard")}
+          </Button>
+        </div>
+      )}
+      {!loading && !item && (
+        <Button
+          size="sm"
+          onClick={() =>
+            setLocation(`/items/new?barcode=${encodeURIComponent(code)}`)
+          }
+          data-testid="button-scan-create"
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          {t("quickScan.create")}
+        </Button>
+      )}
+      {failed && (
+        <p className="text-xs text-destructive" role="alert">
+          {t("events.adjustFailed")}
+        </p>
+      )}
+      <Button
+        size="icon"
+        variant="ghost"
+        onClick={onClose}
+        aria-label={t("quickScan.close")}
+      >
+        <X className="w-4 h-4" />
+      </Button>
+    </div>
   );
 }

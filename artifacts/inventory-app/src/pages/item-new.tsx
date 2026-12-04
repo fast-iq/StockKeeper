@@ -89,9 +89,11 @@ type CopySource = {
 function NewItemForm({
   copySource,
   isCopy,
+  barcodePreset,
 }: {
   copySource: CopySource | null;
   isCopy: boolean;
+  barcodePreset?: string;
 }) {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
@@ -296,7 +298,9 @@ function NewItemForm({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="barcode">{t("itemNew.barcodeData")}</Label>
-                <BarcodeInput defaultValue={copySource?.barcode ?? ""} />
+                <BarcodeInput
+                  defaultValue={copySource?.barcode ?? barcodePreset ?? ""}
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="categoryId">{t("itemNew.category")}</Label>
@@ -530,9 +534,9 @@ function NewItemForm({
 }
 
 export default function NewItemPage() {
-  const copyFromId = new URLSearchParams(window.location.search).get(
-    "copyFrom",
-  );
+  const searchParams = new URLSearchParams(window.location.search);
+  const copyFromId = searchParams.get("copyFrom");
+  const barcodePreset = searchParams.get("barcode") ?? undefined;
 
   const [copySource, setCopySource] = useState<CopySource | null>(null);
   const [copyLoading, setCopyLoading] = useState(!!copyFromId);
@@ -579,7 +583,11 @@ export default function NewItemPage() {
   return (
     <ProtectedRoute>
       <AppLayout>
-        <NewItemForm copySource={copySource} isCopy={!!copyFromId} />
+        <NewItemForm
+          copySource={copySource}
+          isCopy={!!copyFromId}
+          barcodePreset={copyFromId ? undefined : barcodePreset}
+        />
       </AppLayout>
     </ProtectedRoute>
   );
