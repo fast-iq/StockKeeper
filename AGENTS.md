@@ -181,8 +181,11 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 - **Проверки**: 14 сценариев `language.browser.test.mjs` локально на изолированном
   embedded-Postgres (loopback :5434, роль `transfer_test`, `NODE_ENV=test`,
   `TRANSFER_TEST_DATABASE_URL`) — pass 14 / fail 0; полный гейт (format/lint 0-0/typecheck/
-  test 6 наборов fail 0/build/audit 0/frozen-lockfile) — GATE-OK. Итог CI после push —
-  дозеленять по факту прогонов (docker-образы локально не собрать, trivy/apk — только в CI).
+  test 6 наборов fail 0/build/audit 0/frozen-lockfile) — GATE-OK. **Итог CI на `7778451`:
+  все прогоны зелёные** — CI (с браузерными сценариями), Publish Docker images (Trivy-гейт пройден,
+  образы опубликованы), CodeQL, Scorecard, Secret Scanning; Android APK зелёный на `9540b65`
+  (paths-фильтр не триггерился на docker-коммиты). Деплой на VPS — за пользователем
+  (`server-update.sh`), образы со свежими фиксами уже в registry.
 
 ### Мажорные обновления пакетов — по одному с прогоном (04.12.2026)
 
