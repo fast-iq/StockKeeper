@@ -419,16 +419,7 @@
           "default": false
         }
       },
-      "indexes": {
-        "items_user_archived_idx": {
-          "name": "items_user_archived_idx",
-          "columns": [
-            "user_id",
-            "archived"
-          ],
-          "isUnique": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "items_unit_id_units_id_fk": {
           "name": "items_unit_id_units_id_fk",
