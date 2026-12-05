@@ -161,8 +161,8 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   по репутации ASN (см. замеры ниже). `lib/proxy-gateway` — отдельный контейнер,
   который держит пул живых бесплатных прокси и маршрутизирует наружу по цели.
 - **Как включается**: compose `api` получает `HTTPS_PROXY=${SOURCE_HTTPS_PROXY-http://proxy-gateway:8080}`
-  + `NODE_USE_ENV_PROXY=1` (zero-code: fetch Node ≥24). Явная пустая строка в host env =
-  прямые соединения (fallback без gateway). Наружу порт гейтвея НЕ публикуется (compose-сеть).
+  - `NODE_USE_ENV_PROXY=1` (zero-code: fetch Node ≥24). Явная пустая строка в host env =
+    прямые соединения (fallback без gateway). Наружу порт гейтвея НЕ публикуется (compose-сеть).
 - **Политика (`policy.ts`)**: www.krepika.ru → пул; всё остальное (OFF, фото-хосты, Google) →
   напрямую; только порты 80/443; CONNECT-туннель (TLS насквозь — прокси НЕ может подменить
   контент) + absolute-form GET для http. SSRF-гард target-URL в api активен как раньше.
