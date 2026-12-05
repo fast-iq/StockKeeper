@@ -155,6 +155,41 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Proxy-gateway: эgress через пул бесплатных прокси (05.12.2026)
+
+- **Зачем**: IP прод-VPS забанен krepika (TCP рвётся до TLS, code=000), WB банит
+  по репутации ASN (см. замеры ниже). `lib/proxy-gateway` — отдельный контейнер,
+  который держит пул живых бесплатных прокси и маршрутизирует наружу по цели.
+- **Как включается**: compose `api` получает `HTTPS_PROXY=${SOURCE_HTTPS_PROXY-http://proxy-gateway:8080}`
+  + `NODE_USE_ENV_PROXY=1` (zero-code: fetch Node ≥24). Явная пустая строка в host env =
+  прямые соединения (fallback без gateway). Наружу порт гейтвея НЕ публикуется (compose-сеть).
+- **Политика (`policy.ts`)**: www.krepika.ru → пул; всё остальное (OFF, фото-хосты, Google) →
+  напрямую; только порты 80/443; CONNECT-туннель (TLS насквозь — прокси НЕ может подменить
+  контент) + absolute-form GET для http. SSRF-гард target-URL в api активен как раньше.
+- **Пул (`pool.ts`)**: EWMA-score + латентность, ротация без повторов подряд, карантин с
+  backoff 10мин→2ч, 6 фейлов → evict, TTL свежести. **Health-check = реальный запрос**
+  (`probe.ts`: CONNECT→TLS→GET реального поиска krepika с браузерным профилем, ≥15000 байт);
+  «TCP открыт» здоровьем НЕ считается.
+- **Запросы как пользователь (`lib/request-profiles`)**: согласованные связки
+  UA+sec-ch-ua+sec-fetch (без смешения брендов/версий — несогласованные палиются сильнее),
+  ротация реальных поисковых запросов, Accept-Language ru/en. Тот же модуль использует
+  `buildBrowserRequestProfile` в api (source-search/OFF/photo-прокси).
+- **Один контейнер, не реплики**: пул — общее состояние; реплики жгут одни списки и
+  дублируют probe-трафик. Масштаб = MAX_LIVE, не реплики.
+- **Env-тюнинг**: `GATEWAY_REFRESH_MIN`(15 списки), `GATEWAY_PROBE_MIN`(10 ре-проба),
+  `GATEWAY_TTL_MIN`(45), `GATEWAY_PROBE_CONCURRENCY`(15), `GATEWAY_PROBE_BATCH`(250),
+  `GATEWAY_MAX_LIVE`(25), `GATEWAY_PROBE_HOST`(www.krepika.ru). Метрики: `GET /status`, `GET /healthz`.
+- **Живые пробы (05.12, scratch live-gateway.mjs, собранный бандл)**: списки TheSpeedX+proxifly
+  → 6060 адресов; проба 2000 кандидатов → пул 3-4 живых; `KREPIKA-VIA-GATEWAY 200 89117`
+  (тот же объём HTML, что напрямую с чистого IP), `OFF-VIA-GATEWAY 200` прямым туннелем,
+  metrics poolOk=1 poolFail=0. Бесплатные живут минутами — это нормальный режим пула
+  (подмена карантине/evict). **WB через бесплатные по-прежнему 403** — вне зоны gateway.
+- **CI/образы**: `Dockerfile.proxy-gateway` (esbuild-бандл 24 КБ, ноль node_modules в runtime),
+  scan+SBOM+publish в docker-publish.yml; юниты `lib/proxy-gateway/tests` (6) в `pnpm run test`.
+- **Инварианты**: gateway никогда не публикуется наружу; новые цели в пул добавлять только
+  после доказанного бана (иначе прямой путь быстрее и чище); профили — всегда согласованные
+  связки, никаких самопальных UA в новом коде (использовать `@workspace/request-profiles`).
+
 ### Исходящий прокси для источников (05.12.2026)
 
 - compose `api` получил `NODE_USE_ENV_PROXY=1` + `HTTPS_PROXY=${SOURCE_HTTPS_PROXY:-}` +

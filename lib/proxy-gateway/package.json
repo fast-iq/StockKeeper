@@ -1,0 +1,21 @@
+{
+  "name": "@workspace/proxy-gateway",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "node dist/index.mjs",
+    "test": "tsc -p tsconfig.build.json && node --experimental-strip-types --test tests/gateway.test.mjs"
+  },
+  "dependencies": {
+    "@workspace/request-profiles": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "esbuild": "^0.28.1"
+  }
+}

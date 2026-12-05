@@ -1,4 +1,5 @@
 import { lookup as dnsLookup } from "node:dns/promises";
+import { buildProfile } from "@workspace/request-profiles";
 
 export type SourceSearchResultItem = {
   title: string;
@@ -40,8 +41,6 @@ const MAX_HOPS = 3;
 const TIMEOUT_MS = 8_000;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_RESULTS = 10;
-
-const USER_AGENT = "StockKeeper/1.0 (data-source search)";
 
 const defaultLookup: LookupFn = (hostname) =>
   dnsLookup(hostname, { all: true, verbatim: true });
@@ -271,6 +270,10 @@ export async function fetchValidated(
   fetchFn: typeof fetch = fetch,
   lookupFn: LookupFn = defaultLookup,
 ): Promise<{ finalUrl: string; contentType: string; body: string }> {
+  // One coherent browser profile per request CHAIN: re-picking on redirects
+  // would mix brands/versions mid-flight — a stronger bot signal than any
+  // single request's UA (see @workspace/request-profiles consistency rule).
+  const profile = buildProfile();
   let current = startUrl;
   for (let hop = 0; hop < MAX_HOPS; hop += 1) {
     let res: Response;
@@ -278,10 +281,7 @@ export async function fetchValidated(
       res = await fetchFn(current, {
         redirect: "manual",
         signal: timeoutSignal(),
-        headers: {
-          "User-Agent": USER_AGENT,
-          Accept: "text/html,application/json;q=0.9,*/*;q=0.8",
-        },
+        headers: profile.headers("navigate"),
       });
     } catch (error) {
       if (error instanceof SourceSearchError) throw error;
@@ -365,6 +365,7 @@ export async function fetchImage(
   fetchFn: typeof fetch = fetch,
   lookupFn: LookupFn = defaultLookup,
 ): Promise<{ contentType: string; body: Uint8Array }> {
+  const profile = buildProfile();
   let current = await assertPublicHttpUrl(rawUrl, lookupFn);
   for (let hop = 0; hop < MAX_HOPS; hop += 1) {
     let res: Response;
@@ -373,8 +374,8 @@ export async function fetchImage(
         redirect: "manual",
         signal: timeoutSignal(),
         headers: {
-          "User-Agent": USER_AGENT,
-          Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+          ...profile.headers("image"),
+          // Hotlink protection wins over the generic profile.
           Referer: `${current.origin}/`,
         },
       });

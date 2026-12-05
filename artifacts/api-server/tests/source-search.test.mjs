@@ -457,7 +457,9 @@ test("fetchImage sends the image origin as Referer and returns bytes", async () 
   assert.equal(res.contentType, "image/jpeg");
   assert.deepEqual([...res.body], [1, 2, 3]);
   assert.equal(seen.headers.Referer, "https://cdn.test/");
-  assert.match(seen.headers["User-Agent"], /StockKeeper/);
+  // Browser-realistic profiles replaced the old product UA (anti-fingerprint).
+  assert.match(seen.headers["User-Agent"], /^Mozilla\/5\.0 /);
+  assert.doesNotMatch(seen.headers["User-Agent"], /StockKeeper/);
 });
 
 test("fetchImage blocks private targets and rejects non-image bodies", async () => {

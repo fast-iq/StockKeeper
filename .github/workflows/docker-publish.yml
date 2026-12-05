@@ -66,16 +66,31 @@ jobs:
       # Gate: CRITICAL/HIGH with an available fix must not ship. Unfixed
       # findings are reported but not blocking; exceptions only as EXPLICIT
       # CVE IDs in .trivyignore (regex lines are ignored by trivy).
+      - name: Build proxy-gateway image for scan
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: deploy/docker/Dockerfile.proxy-gateway
+          push: false
+          load: true
+          tags: stockkeeper-proxy-gateway:scan
+          cache-from: type=gha,scope=proxy-gateway
+          cache-to: type=gha,mode=max,scope=proxy-gateway
+
       - name: Scan API image
         run: trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --ignorefile .trivyignore stockkeeper-api:scan
 
       - name: Scan web image
         run: trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --ignorefile .trivyignore stockkeeper-web:scan
 
+      - name: Scan proxy-gateway image
+        run: trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 --ignorefile .trivyignore stockkeeper-proxy-gateway:scan
+
       - name: Generate SBOMs
         run: |
           trivy image --format cyclonedx --output sbom-api.cdx.json stockkeeper-api:scan
           trivy image --format cyclonedx --output sbom-web.cdx.json stockkeeper-web:scan
+          trivy image --format cyclonedx --output sbom-proxy-gateway.cdx.json stockkeeper-proxy-gateway:scan
 
       - name: Upload SBOMs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -145,6 +160,26 @@ jobs:
           tags: |
             type=raw,value=latest
             type=sha,format=long
+
+      - name: Prepare proxy-gateway image metadata
+        id: gateway-meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: ghcr.io/fast-iq/stockkeeper-proxy-gateway
+          tags: |
+            type=raw,value=latest
+            type=sha,format=long
+
+      - name: Build and publish proxy-gateway image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: deploy/docker/Dockerfile.proxy-gateway
+          push: true
+          tags: ${{ steps.gateway-meta.outputs.tags }}
+          labels: ${{ steps.gateway-meta.outputs.labels }}
+          cache-from: type=gha,scope=proxy-gateway
+          cache-to: type=gha,mode=max,scope=proxy-gateway
 
       - name: Build and publish web image
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6

@@ -1,0 +1,34 @@
+FROM node:24-bookworm-slim AS build
+
+WORKDIR /workspace
+RUN corepack enable
+
+COPY . .
+RUN corepack pnpm install --frozen-lockfile
+RUN corepack pnpm --filter @workspace/proxy-gateway run build
+
+FROM node:24-bookworm-slim AS runtime
+
+# Same hardening as Dockerfile.api: point-release upgrades + remove npm/corepack
+# (bundled node-tar trips the Trivy HIGH gate; the runtime only runs one .mjs).
+RUN apt-get update \
+  && apt-get upgrade -y --no-install-recommends \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -rf /usr/local/lib/node_modules \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
+
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=8080
+
+# esbuild bundles everything (incl. request-profiles) into one file:
+# the runtime image carries zero node_modules.
+COPY --from=build --chown=node:node /workspace/lib/proxy-gateway/dist/index.mjs ./dist/index.mjs
+
+USER node
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:8080/healthz').then((response) => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))"]
+
+CMD ["node", "--enable-source-maps", "dist/index.mjs"]

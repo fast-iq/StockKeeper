@@ -21,19 +21,38 @@ services:
       SMTP_USER: "${SMTP_USER:-}"
       SMTP_PASS: "${SMTP_PASS:-}"
       SMTP_FROM: "${SMTP_FROM:-}"
-      # Исходящий прокси для fetch (источники поиска/OFF/фото-прокси) — опционально.
-      # Пустой SOURCE_HTTPS_PROXY = прямые соединения. NODE_USE_ENV_PROXY знает
-      # fetch Node >= 24.0; SSRF-гард target-URL остаётся активным.
+      # Исходящий прокси для fetch (источники поиска/OFF/фото-прокси).
+      # По умолчанию — локальный proxy-gateway (пул бесплатных egress для
+      # забаненных целей, напрямую для остальных; см. AGENTS.md). Переменная
+      # с другим URL переопределяет; явная пустая строка = прямые соединения.
+      # NODE_USE_ENV_PROXY знает fetch Node >= 24.0; SSRF-гард target-URL активен.
       NODE_USE_ENV_PROXY: "1"
-      HTTPS_PROXY: "${SOURCE_HTTPS_PROXY:-}"
+      HTTPS_PROXY: "${SOURCE_HTTPS_PROXY-http://proxy-gateway:8080}"
       NO_PROXY: "localhost,127.0.0.1"
       UPLOADS_DIR: /app/uploads
     volumes:
       - uploads:/app/uploads
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    depends_on:
+      - proxy-gateway
     expose:
       - "8080"
+    security_opt:
+      - no-new-privileges:true
+
+  proxy-gateway:
+    image: ghcr.io/fast-iq/stockkeeper-proxy-gateway:${IMAGE_TAG:-latest}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile.proxy-gateway
+    restart: unless-stopped
+    init: true
+    # Наружу не публикуется: доступен только api по внутренней сети compose.
+    expose:
+      - "8080"
+    mem_limit: 128m
+    cpus: 0.5
     security_opt:
       - no-new-privileges:true
 
