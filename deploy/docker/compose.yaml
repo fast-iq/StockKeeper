@@ -21,6 +21,12 @@ services:
       SMTP_USER: "${SMTP_USER:-}"
       SMTP_PASS: "${SMTP_PASS:-}"
       SMTP_FROM: "${SMTP_FROM:-}"
+      # Исходящий прокси для fetch (источники поиска/OFF/фото-прокси) — опционально.
+      # Пустой SOURCE_HTTPS_PROXY = прямые соединения. NODE_USE_ENV_PROXY знает
+      # fetch Node >= 24.0; SSRF-гард target-URL остаётся активным.
+      NODE_USE_ENV_PROXY: "1"
+      HTTPS_PROXY: "${SOURCE_HTTPS_PROXY:-}"
+      NO_PROXY: "localhost,127.0.0.1"
       UPLOADS_DIR: /app/uploads
     volumes:
       - uploads:/app/uploads

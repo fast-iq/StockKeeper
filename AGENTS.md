@@ -133,7 +133,7 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
     После `0001_data_sources` пустая БД заканчивает с **12 таблицами / 16 FK / 4 индексами /
     journal = 2**; после `0003_item_rating_archive` — **13 таблиц / 18 FK / journal = 4**
     (0002 добавил item_events+2 индекса+min_quantity+totp-колонки, 0003 — rating/rating_comment/
-    archived+индекс items_user_archived_idx без новых таблиц/FK) — ожидания в этом же тесте.
+    archived без новых таблиц/FK/индексов) — ожидания в этом же тесте.
 
 23. **Прокси поиска по источникам (`services/source-search.ts`) — только через SSRF-гард**:
     разрешены лишь http/https без креденшелов; локальные имена (`localhost`/`.local`/`.internal`),
@@ -155,6 +155,21 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Исходящий прокси для источников (05.12.2026)
+
+- compose `api` получил `NODE_USE_ENV_PROXY=1` + `HTTPS_PROXY=${SOURCE_HTTPS_PROXY:-}` +
+  `NO_PROXY=localhost,127.0.0.1`: при непустом `SOURCE_HTTPS_PROXY` в host env файле ВЕСЬ
+  исходящий fetch (templates-источники, OFF, photo-прокси) идёт через прокси; пусто — прямые.
+  Код не менялся (фича fetch Node ≥24.0). SSRF-гард target-URL активен как раньше, но при
+  прокси DNS-проверка целевого имени advisory (connect делает прокси) — доверять можно только
+  СВОЕМУ прокси; бесплатные публичные = MITM/подмена данных.
+- **Замер (05.12, выборка 3006 адресов из TheSpeedX/PROXY-List + proxifly/free-proxy-list)**:
+  до krepika доезжают ~0.3% (8/3006 отдают 200), живут минуты (3/4 рабочих умерли за 5 минут);
+  WB через живые — только 403 (и прямой запрос с любого нашего IP тоже 403: WB режет
+  не-браузерные запросы независимо от IP). Вывод: контейнер-ротилятор бесплатных списков
+  нецелесообразен; для krepika нужен стабильный доверенный egress (домашний IP/платный
+  residential), для WB — официальный API с токеном, а не прокси.
+
 ### Скан-режим ±1, Open Food Facts, рейтинг+архив (05.12.2026, main)
 
 - **Скан-режим (`00b8c40`)**: скан в списке товаров показывает панель `ScanQuickBar`
@@ -170,10 +185,12 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   (name/foto если пустые; brand/quantity/categories → notes через notesAuto).
   **Live-проба probe9 5/5** (реальный запрос, Coca-Cola 5449000000996 + фото).
 - **Рейтинг + архив**: миграция `0003_item_rating_archive.sql` (`items.rating` smallint
-  0..5 nullable, `rating_comment` text, `archived` bool default false, индекс
-  user_id+archived; journal=4, snapshot клонирован из 0002 с правкой колонок —
-  id/prevId uuid вручную!). Смысл: хранить товар с нулевым остатком со своей оценкой
-  и видеть её при скане в магазине.
+  0..5 nullable, `rating_comment` text, `archived` bool default false; journal=4, snapshot
+  клонирован из 0002 с правкой колонок — id/prevId uuid вручную!). Индекс на
+  `(user_id, archived)` в миграции **убран**: второй сценарий
+  migrations.integration создаёт легаси-`items` как `items(id,name)` — любой индекс/ALTER
+  с чужими колонками на нём падает (инвариант 22). Смысл: хранить товар с нулевым
+  остатком со своей оценкой и видеть её при скане в магазине.
   - **Семантика lowStock изменена осознанно**: «мало» = `quantity > 0 AND quantity <=
 COALESCE(min_quantity,2) AND NOT archived` — ноль больше НЕ напоминает (0 =
     «закончилось и не нужно»), архив исключён. totalItems/totalValue/topCategories
