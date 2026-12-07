@@ -155,6 +155,24 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Автоподстановка тегов + glob-audit (07.12.2026)
+
+- **Теги**: новый `GET /items/tags` (requireAuth; `unnest(string_to_array(tags,','))` +
+  `btrim` + DISTINCT, owner-scoped) — зарегистрирован ДО `GET /items/:id` (иначе
+  «tags» ушёл бы в :id). Спека + orval-генерация (`useListItemTags`). `TagInput`
+  принимает `suggestions`: чипы-подсказки (подстрочный регистронезависимый матчинг,
+  ≤8, без уже выбранных), Enter/Tab с подсветкой стрелками, `onMouseDown preventDefault`
+  (иначе blur-коммит ввода съедает клик по чипу). item-new/item-detail тянут пул тегов
+  и инвалидируют `getListItemTagsQueryKey()` после create/update — **инвариант кэша**:
+  любая запись тегов обновляет и этот ключ.
+- **Probe11 9/9** (embedded-PG): уникальность+trim,_edit_не-дублирует, `/items/:id`
+  не сломан роутингом, пустой список у второго юзера, 401 без сессии.
+- **GHSA-c6wh-w8c3-cv3g** (glob ≤14.0.5, moderate, создан 04.12): единственный фикс 14.0.6,
+  бэкпортов в 7.x/8.x нет. Override `"archiver-utils>glob": "^14.0.6"` безопасен:
+  archiver-utils грузит glob только в `file.js` (путь `archive.glob()`), exceljs его не
+  вызывает (у archiver для directory-обхода свой `readdir-glob`) — xlsx round-trip тесты
+  зелёные. В логах CI `--audit-level=high` moderate не валит гейт, но держим 0.
+
 ### Proxy-gateway: эgress через пул бесплатных прокси (05.12.2026)
 
 - **Зачем**: IP прод-VPS забанен krepika (TCP рвётся до TLS, code=000), WB банит
