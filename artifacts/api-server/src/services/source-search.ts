@@ -38,7 +38,9 @@ export type LookupFn = (
 ) => Promise<Array<{ address: string }>>;
 
 const MAX_HOPS = 3;
-const TIMEOUT_MS = 8_000;
+// Via free-proxy egress a real page can take >10 s; direct targets return
+// far sooner, so a wider budget only slows down genuinely-dead upstreams.
+const TIMEOUT_MS = Number(process.env.SOURCE_FETCH_TIMEOUT_MS ?? 15_000);
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_RESULTS = 10;
 

@@ -21,6 +21,10 @@ const MIN_LIVE = Number(process.env.GATEWAY_MIN_LIVE ?? 3);
 const WARMUP_ROUNDS = Number(process.env.GATEWAY_WARMUP_ROUNDS ?? 5);
 const MAX_LIVE = Number(process.env.GATEWAY_MAX_LIVE ?? 25);
 const PROBE_HOST = process.env.GATEWAY_PROBE_HOST ?? "www.krepika.ru";
+// Free proxies reached from RU VPS have slow long-haul routes: a 9 s budget
+// killed perfectly usable proxies (proved 07.12: krepika 200/32 KB in ~15 s).
+const PROBE_TIMEOUT_MS =
+  Number(process.env.GATEWAY_PROBE_TIMEOUT_S ?? 20) * 1000;
 
 const metrics: GatewayMetrics = {
   connectTotal: 0,
@@ -66,6 +70,7 @@ async function probeRound(batch: number, concurrency: number): Promise<number> {
       const res = await probeProxyCandidate({
         proxyAddr: entry.addr,
         host: PROBE_HOST,
+        timeoutMs: PROBE_TIMEOUT_MS,
       });
       if (res.ok) {
         pool.markOk(entry.addr, res.latencyMs);

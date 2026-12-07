@@ -23,7 +23,10 @@ export interface GatewayMetrics {
 }
 
 const ATTEMPTS = 5;
-const PER_UPSTREAM_TIMEOUT_MS = 6_000;
+// Same reasoning as the prober: pooled free proxies may need >6 s end-to-end
+// from far-away egresses. Overridable via env for nearby-proxy setups.
+const PER_UPSTREAM_TIMEOUT_MS =
+  Number(process.env.GATEWAY_UPSTREAM_TIMEOUT_S ?? 12) * 1000;
 const TUNNEL_IDLE_MS = 120_000;
 
 interface Upstream {
