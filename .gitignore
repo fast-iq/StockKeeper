@@ -55,3 +55,6 @@ results.sarif
 report_html.html
 report_json.json
 report_md.md
+
+# composite build artefacts
+dist-types/
