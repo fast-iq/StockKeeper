@@ -663,6 +663,10 @@ export type ListItemsParams = {
   includeArchived?: boolean;
 };
 
+export type ListItemTags200 = {
+  tags: string[];
+};
+
 export type GetRecentItemsParams = {
   limit?: number;
 };

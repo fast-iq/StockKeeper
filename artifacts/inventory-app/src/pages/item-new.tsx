@@ -4,8 +4,10 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import {
   useCreateItem,
   useListCategories,
+  useListItemTags,
   getListCategoriesQueryKey,
   getListItemsQueryKey,
+  getListItemTagsQueryKey,
 } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -100,6 +102,7 @@ function NewItemForm({
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createItem = useCreateItem();
+  const { data: tagData } = useListItemTags();
   const copyId = isCopy
     ? Number(new URLSearchParams(window.location.search).get("copyFrom")) ||
       undefined
@@ -260,6 +263,9 @@ function NewItemForm({
       {
         onSuccess: (item) => {
           queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+          queryClient.invalidateQueries({
+            queryKey: getListItemTagsQueryKey(),
+          });
           toast({
             title: isCopy ? "Товар скопирован" : t("itemNew.itemLogged"),
             description: isCopy
@@ -540,6 +546,7 @@ function NewItemForm({
                   name="tags"
                   defaultValue={copySource?.tags ?? ""}
                   placeholder={t("itemNew.tagsPlaceholder")}
+                  suggestions={tagData?.tags}
                 />
                 <p className="text-xs text-muted-foreground">
                   {t("itemNew.tagsHint")}

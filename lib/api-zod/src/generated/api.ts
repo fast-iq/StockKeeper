@@ -874,6 +874,14 @@ export const CreateItemResponse = zod.object({
 
 
 /**
+ * @summary Unique tags used on the current user's items (autocomplete)
+ */
+export const ListItemTagsResponse = zod.object({
+  "tags": zod.array(zod.string())
+})
+
+
+/**
  * @summary Get an item by id
  */
 export const GetItemParams = zod.object({

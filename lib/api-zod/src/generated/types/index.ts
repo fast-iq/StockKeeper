@@ -31,6 +31,7 @@ export * from './item';
 export * from './itemPrice';
 export * from './itemPriceInput';
 export * from './listItemsParams';
+export * from './listItemTags200';
 export * from './loginBody';
 export * from './lookupOffProductParams';
 export * from './messageResponse';

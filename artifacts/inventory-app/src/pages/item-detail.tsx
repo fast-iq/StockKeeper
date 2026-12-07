@@ -6,6 +6,8 @@ import {
   useGetItem,
   getGetItemQueryKey,
   useUpdateItem,
+  useListItemTags,
+  getListItemTagsQueryKey,
   useListCategories,
   getListCategoriesQueryKey,
   getListItemsQueryKey,
@@ -106,6 +108,8 @@ export default function ItemDetailPage() {
   const units = useUnits();
   const storageLocations = useStorageLocations();
 
+  // Autocomplete pool for the tag field: every tag this user already used.
+  const { data: tagSuggestions } = useListItemTags();
   const { data: item, isLoading } = useGetItem(id, {
     query: { enabled: !!id, queryKey: getGetItemQueryKey(id) },
   });
@@ -369,6 +373,9 @@ export default function ItemDetailPage() {
           queryClient.invalidateQueries({ queryKey: getGetItemQueryKey(id) });
           queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
           queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
+          queryClient.invalidateQueries({
+            queryKey: getListItemTagsQueryKey(),
+          });
           toast({ title: t("itemDetail.itemUpdated") });
         },
         onError: (err) => {
@@ -780,6 +787,7 @@ export default function ItemDetailPage() {
                           name="tags"
                           defaultValue={item.tags || ""}
                           placeholder={t("itemNew.tagsPlaceholder")}
+                          suggestions={tagSuggestions?.tags}
                         />
                         <p className="text-xs text-muted-foreground">
                           {t("itemNew.tagsHint")}

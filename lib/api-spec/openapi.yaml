@@ -648,6 +648,25 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /items/tags:
+    get:
+      operationId: listItemTags
+      tags: [items]
+      summary: Unique tags used on the current user's items (autocomplete)
+      responses:
+        "200":
+          description: Sorted unique tag values
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tags]
+                properties:
+                  tags:
+                    type: array
+                    items:
+                      type: string
+
   /items/{id}:
     get:
       operationId: getItem

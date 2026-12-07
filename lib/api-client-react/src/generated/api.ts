@@ -41,6 +41,7 @@ import type {
   Item,
   ItemPrice,
   ItemPriceInput,
+  ListItemTags200,
   ListItemsParams,
   LoginBody,
   LookupOffProductParams,
@@ -2285,6 +2286,80 @@ export const useCreateItem = <TError = ErrorType<ErrorResponse>,
       > => {
       return useMutation(getCreateItemMutationOptions(options));
     }
+
+export const getListItemTagsUrl = () => {
+
+
+
+
+  return `/api/items/tags`
+}
+
+/**
+ * @summary Unique tags used on the current user's items (autocomplete)
+ */
+export const listItemTags = async ( options?: Parameters<typeof customFetch>[1]): Promise<ListItemTags200> => {
+
+  return customFetch<ListItemTags200>(getListItemTagsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListItemTagsQueryKey = () => {
+    return [
+    `/api/items/tags`
+    ] as const;
+    }
+
+
+export const getListItemTagsQueryOptions = <TData = Awaited<ReturnType<typeof listItemTags>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listItemTags>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListItemTagsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listItemTags>>> = ({ signal }) => listItemTags({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listItemTags>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type ListItemTagsQueryResult = NonNullable<Awaited<ReturnType<typeof listItemTags>>>
+export type ListItemTagsQueryError = ErrorType<unknown>
+
+
+/** @summary Unique tags used on the current user's items (autocomplete) */
+export function useListItemTags<TData = Awaited<ReturnType<typeof listItemTags>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof listItemTags>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getListItemTagsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getGetItemUrl = (id: number,) => {
 

@@ -7,7 +7,7 @@ import {
   locationsTable,
   itemPricesTable,
 } from "@workspace/db";
-import { eq, and, like, inArray, or, isNull } from "drizzle-orm";
+import { eq, and, like, inArray, or, isNull, sql } from "drizzle-orm";
 import {
   CreateItemBody,
   UpdateItemBody,
@@ -183,6 +183,27 @@ async function resolveLocation(locationId: number | null | undefined) {
     .where(eq(locationsTable.id, locationId));
   return { locationName: loc?.name ?? null };
 }
+
+// Autocomplete source for the tag input: unique tags across the owner's
+// items. Registered BEFORE /items/:id so the literal "tags" never parses
+// as an item id.
+router.get("/items/tags", requireAuth, async (req, res): Promise<void> => {
+  const userId = req.session.userId!;
+  const result = (await db.execute(sql`
+    SELECT DISTINCT btrim(t) AS tag
+    FROM items, unnest(string_to_array(items.tags, ',')) AS t
+    WHERE items.user_id = ${userId}
+      AND items.tags IS NOT NULL
+      AND btrim(t) <> ''
+    ORDER BY tag
+  `)) as unknown;
+  const rows = (
+    Array.isArray(result)
+      ? result[0]
+      : ((result as { rows?: unknown }).rows ?? [])
+  ) as Array<{ tag: string }>;
+  res.json({ tags: rows.map((row) => row.tag) });
+});
 
 router.get("/items", requireAuth, async (req, res): Promise<void> => {
   const queryParsed = ListItemsQueryParams.safeParse(req.query);
