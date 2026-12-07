@@ -176,6 +176,12 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   `buildBrowserRequestProfile` в api (source-search/OFF/photo-прокси).
 - **Один контейнер, не реплики**: пул — общее состояние; реплики жгут одни списки и
   дублируют probe-трафик. Масштаб = MAX_LIVE, не реплики.
+- **Прогрев пула (07.12, после прод-инцидента live=0)**: старт с пустым пулом давал 502 на
+  каждый pool-запрос, т.к. обычный цикл = 250 кандидатов/10 мин при hit-rate 0.3%. Теперь при
+  `live < GATEWAY_MIN_LIVE`(3) идут разведочные раунды по `GATEWAY_WARMUP_BATCH`(1500) с
+  `GATEWAY_WARMUP_CONCURRENCY`(24) до `GATEWAY_WARMUP_ROUNDS`(5); `/status` несёт
+  `probedTotal`/`lastCycle` — по ним и диагностируется «пустой пул» (симптом в UI:
+  «Источник недоступен или запретил запрос» за <1 с = 502 от гейтвея, а не бан цели).
 - **Env-тюнинг**: `GATEWAY_REFRESH_MIN`(15 списки), `GATEWAY_PROBE_MIN`(10 ре-проба),
   `GATEWAY_TTL_MIN`(45), `GATEWAY_PROBE_CONCURRENCY`(15), `GATEWAY_PROBE_BATCH`(250),
   `GATEWAY_MAX_LIVE`(25), `GATEWAY_PROBE_HOST`(www.krepika.ru). Метрики: `GET /status`, `GET /healthz`.

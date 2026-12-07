@@ -13,6 +13,12 @@ const PROBE_MS = Number(process.env.GATEWAY_PROBE_MIN ?? 10) * 60_000;
 const PROBE_TTL_MS = Number(process.env.GATEWAY_TTL_MIN ?? 45) * 60_000;
 const PROBE_CONCURRENCY = Number(process.env.GATEWAY_PROBE_CONCURRENCY ?? 15);
 const PROBE_BATCH = Number(process.env.GATEWAY_PROBE_BATCH ?? 250);
+// Warm-up (pool thin/empty): sweep far more candidates per round so a fresh
+// container is useful in minutes, not after dozens of 10-minute cycles.
+const WARMUP_BATCH = Number(process.env.GATEWAY_WARMUP_BATCH ?? 1500);
+const WARMUP_CONCURRENCY = Number(process.env.GATEWAY_WARMUP_CONCURRENCY ?? 24);
+const MIN_LIVE = Number(process.env.GATEWAY_MIN_LIVE ?? 3);
+const WARMUP_ROUNDS = Number(process.env.GATEWAY_WARMUP_ROUNDS ?? 5);
 const MAX_LIVE = Number(process.env.GATEWAY_MAX_LIVE ?? 25);
 const PROBE_HOST = process.env.GATEWAY_PROBE_HOST ?? "www.krepika.ru";
 
@@ -22,6 +28,8 @@ const metrics: GatewayMetrics = {
   poolFail: 0,
   directTotal: 0,
   rejected: 0,
+  probedTotal: 0,
+  lastCycle: null,
 };
 
 const pool = new ProxyPool({
@@ -45,15 +53,16 @@ async function refreshLists(): Promise<void> {
   log("lists refreshed", { fetched: addrs.size, added, total: pool.size() });
 }
 
-async function probeCycle(): Promise<void> {
-  const queue = pool.toProbe(PROBE_BATCH);
-  if (queue.length === 0) return;
+let probedTotal = 0;
+
+async function probeRound(batch: number, concurrency: number): Promise<number> {
+  const queue = pool.toProbe(batch);
+  if (queue.length === 0) return 0;
   let ok = 0;
   let i = 0;
-  const workers = Array.from({ length: PROBE_CONCURRENCY }, async () => {
+  const workers = Array.from({ length: concurrency }, async () => {
     while (i < queue.length) {
       const entry = queue[i++];
-      const [host, port] = entry.addr.split(":");
       const res = await probeProxyCandidate({
         proxyAddr: entry.addr,
         host: PROBE_HOST,
@@ -64,20 +73,39 @@ async function probeCycle(): Promise<void> {
       } else {
         pool.markFail(entry.addr);
       }
-      void host;
-      void port;
       // Random think-time between probes: no hammering patterns.
       await new Promise((r) => setTimeout(r, 50 + Math.random() * 400));
     }
   });
   await Promise.all(workers);
   pool.dropStale();
+  probedTotal += queue.length;
+  lastCycle = { ts: new Date().toISOString(), probed: queue.length, ok };
+  metrics.probedTotal = probedTotal;
+  metrics.lastCycle = lastCycle;
   log("probe cycle", {
     probed: queue.length,
     ok,
     live: pool.live().length,
     total: pool.size(),
   });
+  return queue.length;
+}
+
+let lastCycle: { ts: string; probed: number; ok: number } | null = null;
+
+async function probeCycle(): Promise<void> {
+  await probeRound(PROBE_BATCH, PROBE_CONCURRENCY);
+  // Pool still starving (fresh deploy or mass proxy death): sweep hard until
+  // a usable floor is reached — otherwise every pool-routed request 502s.
+  for (
+    let round = 0;
+    pool.live().length < MIN_LIVE && round < WARMUP_ROUNDS;
+    round++
+  ) {
+    const probed = await probeRound(WARMUP_BATCH, WARMUP_CONCURRENCY);
+    if (probed === 0) break; // no fresh candidates left
+  }
 }
 
 function cycle(fn: () => Promise<void>, everyMs: number): NodeJS.Timeout {

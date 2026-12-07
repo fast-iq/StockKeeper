@@ -17,6 +17,9 @@ export interface GatewayMetrics {
   poolFail: number;
   directTotal: number;
   rejected: number;
+  /** Written by the prober between request handling. */
+  probedTotal?: number;
+  lastCycle?: { ts: string; probed: number; ok: number } | null;
 }
 
 const ATTEMPTS = 5;
