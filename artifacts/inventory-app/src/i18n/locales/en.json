@@ -470,6 +470,7 @@
     "description": "Debug build (APK) to install on your phone. It opens the deployed site and supports native barcode scanning (Google Play Services required).",
     "download": "Download APK",
     "buildInfo": "Build from {{date}}, {{size}}",
+    "buildInfoVersion": "Version {{version}} · build from {{date}}, {{size}}",
     "note": "Updates install over the existing app without deleting your data.",
     "releasePage": "Build history on GitHub",
     "qrHint": "Scan with your phone camera to download and install",

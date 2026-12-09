@@ -226,11 +226,15 @@ export default function LoginPage() {
       setLocation("/dashboard");
     } catch (err) {
       const timedOut = err instanceof GoogleBrowserLoginError && err.timedOut;
+      // Show the concrete reason (server error / plugin failure) — the generic
+      // text made field reports impossible to diagnose.
+      const detail =
+        err instanceof Error && err.message ? err.message : undefined;
       toast({
         title: t("auth.googleLoginFailed"),
         description: timedOut
           ? t("auth.googleLoginTimeout")
-          : t("auth.googleLoginError"),
+          : detail || t("auth.googleLoginError"),
         variant: "destructive",
       });
     } finally {

@@ -16,7 +16,12 @@ const APK_DOWNLOAD_URL = `https://github.com/${RELEASE_REPO}/releases/download/$
 const RELEASE_PAGE_URL = `https://github.com/${RELEASE_REPO}/releases/tag/${RELEASE_TAG}`;
 const META_TIMEOUT_MS = 10_000;
 
-type ApkInfo = { size: number; publishedAt: string };
+type ApkInfo = {
+  size: number;
+  publishedAt: string;
+  /** versionName of the newest versioned release (vX.Y tag), when resolvable. */
+  version?: string;
+};
 
 export function AndroidAppDownload() {
   const { t, i18n } = useTranslation();
@@ -48,12 +53,40 @@ export function AndroidAppDownload() {
       { signal: controller.signal },
     )
       .then((response) => (response.ok ? response.json() : null))
-      .then((release) => {
-        const assets: Array<{ name?: string; size?: number }> =
-          release?.assets ?? [];
+      .then(async (release) => {
+        const assets: Array<{
+          name?: string;
+          size?: number;
+          updated_at?: string;
+        }> = release?.assets ?? [];
         const asset = assets.find((entry) => entry?.name === APK_ASSET);
-        if (asset && typeof asset.size === "number" && release?.published_at) {
-          setInfo({ size: asset.size, publishedAt: release.published_at });
+        // The rolling release is created once and its asset is replaced on
+        // every build — show when the APK itself was replaced, not the
+        // release creation date (that lied about the build being stale).
+        const builtAt = asset?.updated_at ?? release?.updated_at;
+        if (asset && typeof asset.size === "number" && builtAt) {
+          // The Android workflow also publishes a versioned release vX.Y
+          // (releases/latest) — show its version so users can see whether
+          // the offered APK is the one they already installed.
+          let version: string | undefined;
+          try {
+            const latestResponse = await fetch(
+              `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`,
+              { signal: controller.signal },
+            );
+            const latest = latestResponse.ok
+              ? ((await latestResponse.json()) as {
+                  tag_name?: string;
+                  prerelease?: boolean;
+                })
+              : null;
+            if (latest?.tag_name && !latest.prerelease) {
+              version = latest.tag_name.replace(/^v/i, "");
+            }
+          } catch {
+            // metadata only — silently degrade to date+size
+          }
+          setInfo({ size: asset.size, publishedAt: builtAt, version });
         }
       })
       .catch(() => {
@@ -67,14 +100,24 @@ export function AndroidAppDownload() {
   }, []);
 
   const meta = info
-    ? t("androidApp.buildInfo", {
-        size: `${(info.size / (1024 * 1024)).toFixed(1)} MB`,
-        date: format(
-          new Date(info.publishedAt),
-          i18n.language === "ru" ? "d MMM yyyy, HH:mm" : "MMM d, yyyy, HH:mm",
-          { locale: i18n.language === "ru" ? ruLocale : enUS },
-        ),
-      })
+    ? info.version
+      ? t("androidApp.buildInfoVersion", {
+          version: info.version,
+          size: `${(info.size / (1024 * 1024)).toFixed(1)} MB`,
+          date: format(
+            new Date(info.publishedAt),
+            i18n.language === "ru" ? "d MMM yyyy, HH:mm" : "MMM d, yyyy, HH:mm",
+            { locale: i18n.language === "ru" ? ruLocale : enUS },
+          ),
+        })
+      : t("androidApp.buildInfo", {
+          size: `${(info.size / (1024 * 1024)).toFixed(1)} MB`,
+          date: format(
+            new Date(info.publishedAt),
+            i18n.language === "ru" ? "d MMM yyyy, HH:mm" : "MMM d, yyyy, HH:mm",
+            { locale: i18n.language === "ru" ? ruLocale : enUS },
+          ),
+        })
     : null;
 
   return (
