@@ -51,6 +51,11 @@ overrides:
   # archiver-utils loads glob only via file.js/processPatterns (archive.glob
   # API) which exceljs never calls — proved by xlsx round-trip tests.
   "archiver-utils>glob": "^14.0.6"
+  # GHSA-2756-j7rr-9464 (publ. 07.12.2026): unzipper <=0.12.3 Zip Slip — the sink is
+  # disk extraction; exceljs only ever calls unzipper.Parse({forceStream:true})
+  # (in-memory stream, workbook-reader.js), so the vulnerable path is unreachable.
+  # Pinned to the fixed line anyway; proved by xlsx round-trip tests (test:data-transfer).
+  "exceljs>unzipper": "^0.12.4"
   "cross-spawn": "^7.1.2"
   "eslint>minimatch": "^11.0.10"
   "@eslint/config-array>minimatch": "^11.0.10"

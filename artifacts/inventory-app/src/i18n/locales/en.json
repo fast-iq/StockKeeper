@@ -63,7 +63,10 @@
     "orContinueWith": "or continue with",
     "successGoogleLogin": "Successfully signed in with Google.",
     "googleLoginFailed": "Google sign-in failed",
-    "googleLoginError": "Could not sign in with Google"
+    "googleLoginError": "Could not sign in with Google",
+    "googleLoginTimeout": "Google sign-in did not finish — return to the app and try again",
+    "continueWithGoogle": "Continue with Google",
+    "googleBrowserHint": "Your system browser will open — return to the app after signing in"
   },
   "dashboard": {
     "title": "Workspace Overview",

@@ -7,6 +7,11 @@ import {
   getGetMeQueryKey,
 } from "@workspace/api-client-react";
 import { GoogleLogin } from "@react-oauth/google";
+import { Capacitor } from "@capacitor/core";
+import {
+  loginWithGoogleInBrowser,
+  GoogleBrowserLoginError,
+} from "@/lib/google-native-login";
 import { useLocation, Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +51,10 @@ export default function LoginPage() {
     password: string;
   } | null>(null);
   const [googleButtonWidth, setGoogleButtonWidth] = useState(400);
+  // In the Capacitor APK the GIS button cannot work (popup blocked, Google
+  // rejects embedded WebViews) — the flow goes through the system browser.
+  const isNativeApp = Capacitor.isNativePlatform();
+  const [googleBrowserPending, setGoogleBrowserPending] = useState(false);
 
   useEffect(() => {
     const form = loginFormRef.current;
@@ -199,6 +208,36 @@ export default function LoginPage() {
     );
   };
 
+  const handleGoogleBrowserLogin = async () => {
+    if (googleBrowserPending) {
+      return;
+    }
+    setGoogleBrowserPending(true);
+    try {
+      const loginUser = await loginWithGoogleInBrowser();
+      const lang = loginUser.language;
+      if (lang === "ru" || lang === "en") {
+        setLanguage(lang);
+      }
+      toast({
+        title: t("auth.welcomeBack"),
+        description: t("auth.successGoogleLogin"),
+      });
+      setLocation("/dashboard");
+    } catch (err) {
+      const timedOut = err instanceof GoogleBrowserLoginError && err.timedOut;
+      toast({
+        title: t("auth.googleLoginFailed"),
+        description: timedOut
+          ? t("auth.googleLoginTimeout")
+          : t("auth.googleLoginError"),
+        variant: "destructive",
+      });
+    } finally {
+      setGoogleBrowserPending(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4 relative overflow-hidden">
       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary via-blue-500 to-primary" />
@@ -338,23 +377,43 @@ export default function LoginPage() {
                       <div
                         className={`w-full ${googleLoginMutation.isPending ? "pointer-events-none opacity-60" : ""}`}
                       >
-                        <GoogleLogin
-                          onSuccess={(response) => {
-                            if (response.credential) {
-                              handleGoogleLogin(response.credential);
-                            }
-                          }}
-                          onError={() => {
-                            toast({
-                              title: t("auth.googleLoginFailed"),
-                              description: t("auth.googleLoginError"),
-                              variant: "destructive",
-                            });
-                          }}
-                          text="continue_with"
-                          shape="rectangular"
-                          width={googleButtonWidth}
-                        />
+                        {isNativeApp ? (
+                          <>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className="w-full font-medium"
+                              disabled={googleBrowserPending}
+                              onClick={handleGoogleBrowserLogin}
+                            >
+                              {googleBrowserPending ? (
+                                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              ) : null}
+                              {t("auth.continueWithGoogle")}
+                            </Button>
+                            <p className="mt-2 text-xs text-muted-foreground text-center">
+                              {t("auth.googleBrowserHint")}
+                            </p>
+                          </>
+                        ) : (
+                          <GoogleLogin
+                            onSuccess={(response) => {
+                              if (response.credential) {
+                                handleGoogleLogin(response.credential);
+                              }
+                            }}
+                            onError={() => {
+                              toast({
+                                title: t("auth.googleLoginFailed"),
+                                description: t("auth.googleLoginError"),
+                                variant: "destructive",
+                              });
+                            }}
+                            text="continue_with"
+                            shape="rectangular"
+                            width={googleButtonWidth}
+                          />
+                        )}
                       </div>
                     </>
                   ) : null}

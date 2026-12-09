@@ -63,7 +63,10 @@
     "orContinueWith": "или продолжить через",
     "successGoogleLogin": "Вы успешно вошли через Google.",
     "googleLoginFailed": "Ошибка входа через Google",
-    "googleLoginError": "Не удалось войти через Google"
+    "googleLoginError": "Не удалось войти через Google",
+    "googleLoginTimeout": "Вход через Google не завершён — вернитесь в приложение и повторите попытку",
+    "continueWithGoogle": "Продолжить с Google",
+    "googleBrowserHint": "Откроется системный браузер — после входа вернитесь в приложение"
   },
   "dashboard": {
     "title": "Обзор рабочего пространства",

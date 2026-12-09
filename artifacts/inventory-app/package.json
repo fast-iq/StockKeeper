@@ -83,6 +83,7 @@
     "zod": "catalog:"
   },
   "dependencies": {
+    "@capacitor/browser": "8.0.5",
     "@react-oauth/google": "^0.13.5",
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",

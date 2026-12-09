@@ -79,6 +79,13 @@ tries the Replit Resend connector first and then SMTP; configure SMTP for
 password-reset email delivery on a non-Replit host. The container setup does
 not add a standalone Resend API-key integration.
 
+Google sign-in in the Android APK (system-browser flow): set `GOOGLE_CLIENT_SECRET`
+to the secret of the same OAuth client as `GOOGLE_CLIENT_ID` and register the
+authorized redirect URI `https://<APP_DOMAIN>/api/auth/google/browser/callback`
+in Google Cloud Console. Without the secret the browser-login endpoints answer
+503 and the APK shows a clear error; the web GIS sign-in is unaffected.
+`PUBLIC_APP_URL` is derived automatically from `APP_DOMAIN`.
+
 For `EXTERNAL_DB_URL`, use the database provider's approved TLS settings and
 certificate hostname. The `host.docker.internal` alias is available when the
 connection should go to PostgreSQL on this same machine; do not disable

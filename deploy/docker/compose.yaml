@@ -14,6 +14,12 @@ services:
       SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET in the host env file}"
       EXTERNAL_DB_URL: "${EXTERNAL_DB_URL:?Set EXTERNAL_DB_URL in the host env file}"
       GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:?Set GOOGLE_CLIENT_ID in the host env file}"
+      # Секрет того же OAuth-клиента — нужен для входа через системный браузер
+      # в APK (обмен code на токен). Без него /auth/google/browser/* отвечает 503,
+      # веб-вход работает как раньше. Redirect URI в Google Console:
+      # https://<APP_DOMAIN>/api/auth/google/browser/callback
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      PUBLIC_APP_URL: "https://${APP_DOMAIN:?Set APP_DOMAIN in the host env file}"
       CORS_ORIGINS: "https://${APP_DOMAIN:?Set APP_DOMAIN in the host env file}"
       RESEND_FROM_EMAIL: "${RESEND_FROM_EMAIL:-}"
       SMTP_HOST: "${SMTP_HOST:-}"

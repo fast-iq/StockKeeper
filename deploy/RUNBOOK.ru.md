@@ -62,6 +62,11 @@ bash deploy/server-setup.sh
   затем включение. Правила добавляются **до** `ufw enable`.
 - **4** — `/etc/stockkeeper/stockkeeper.env` (права 600):
   `APP_DOMAIN`, `GOOGLE_CLIENT_ID`, `SESSION_SECRET`, `EXTERNAL_DB_URL`.
+  Для входа через Google в Android-приложении дополнительно:
+  `GOOGLE_CLIENT_SECRET` (секрет того же OAuth-клиента) и зарегистрированный
+  в Google Cloud Console redirect URI
+  `https://<APP_DOMAIN>/api/auth/google/browser/callback`. Без них вход
+  через Google в APK недоступен (веб-версия работает без изменений).
 - **5** — `compose config` + анонимная проверка доступности образов GHCR.
 - **6** — `pull` + `up -d` + ожидание healthcheck (start-period до 60 с).
 - **7** — в логах API ищется строка миграций, затем внешние проверки

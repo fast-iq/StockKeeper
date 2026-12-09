@@ -155,6 +155,77 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Google-вход в APK через системный браузер (09.12.2026)
+
+- **Проблема**: в APK (Capacitor WebView грузит прод-сайт) кнопка Google не работала:
+  Google Identity Services (`@react-oauth/google` → `GoogleLogin`) открывает OAuth-попап
+  через `window.open`, который WebView не открывает, и Google дополнительно блокирует
+  embedded WebView (`disallowed_useragent`). Парольный вход не затронут (обычный fetch).
+- **Фикс — OAuth code flow в системном браузере + опрос из WebView** (кук сессии
+  mint-ится polling-ответом на ORIGIN WebView, а НЕ в браузере — иначе APK остался бы
+  неаутентифицирован):
+  - сервер: `services/browser-login.ts` (in-memory стор pending-входов, TTL 5 мин,
+    single-use, cap 500) + три маршрута в `routes/auth.ts`:
+    `GET /auth/google/browser/start` (валидирует `challenge=^[a-f0-9]{64}$`, возвращает
+    URL authorize Google со `state=challenge`), `GET .../callback` (browser → обмен
+    `code` через `OAuth2Client(id,secret,redirect).getToken` → `resolveGoogleUser` →
+    markReady/markFailed, двуязычная HTML-страница), `GET .../status` (WebView шлёт
+    СЫРОЙ state; 202 pending / 401 failed / 404 invalid; на ready — `regenerateSession()`
+    ДО записи userId (инвариант 5) + `takeResult` = одноразовый). Rate-limit
+    start 30/10мин, callback 30/10мин, status 300/10мин.
+  - **Связка безопасности**: WebView генерирует state (32 байт) и раскрывает наружу
+    только sha256(state) — браузер/Google секрет опроса не видят, чужой callback
+    привязать к чужому WebView нельзя; результат одноразовый.
+  - клиент: `lib/google-native-login.ts` (`@capacitor/browser` → Custom Tabs + поллинг
+    2 с, таймаут 280 с < TTL сервера), `pages/login.tsx`: `Capacitor.isNativePlatform()` →
+    своя кнопка «Продолжить с Google» + подсказка; веб ветка GIS не тронута.
+    i18n `auth.googleLoginTimeout/continueWithGoogle/googleBrowserHint` (ru/en).
+  - env: `GOOGLE_CLIENT_SECRET` (секрет того же клиента) + `PUBLIC_APP_URL`
+    (compose: `https://${APP_DOMAIN}`); без них start → 503, веб не затронут. В
+    Google Console зарегистрировать redirect URI
+    `https://<APP_DOMAIN>/api/auth/google/browser/callback`.
+  - Android: `@capacitor/browser@8.0.5` (cap sync — capacitor.build.gradle/settings
+    в коммите), versionCode 3 / versionName 1.2.
+- **Проверки**: юниты `tests/browser-login.test.mjs` 7/7 (hash-связка, pending→ready,
+  одноразовость takeResult, TTL, markReady только по живому pending) — добавлены в
+  `test:browser-login` и корневую test-цепочку; live-провзака собранным бандлом (порт 3999,
+  фейковый DATABASE_URL — маршруты БД не трогают): start отдаёт authorize URL с верным
+  redirect_uri, bad challenge 400, status pending 202 повторно (peek не консьюмит),
+  unknown 404, callback bad-state 400. Полный гейт GATE-OK (format/lint 0-0/typecheck/
+  test/build/audit). Реальный обмен code с Google возможен только с живым клиентом —
+  проверять на телефоне после добавления секретов и redirect URI.
+- **Инвариант на будущее**: новые «external browser» входы (GitHub/Яндекс) — только по этой
+  же схеме (challenge=sha256(state), cookie mint-ится в WebView); никогда не mint-ить
+  сессию в системном браузере. `browserLoginPage` — единственный HTML из API, CSP-заголовки
+  глобальные, `X-Frame-Options` не ставить (инвариант 9).
+
+### Proxy-gateway: «живые есть, а запросы падают» — согласование бюджетов (09.12.2026)
+
+- **Симптом (подтверждён локальным e2e на собранном бандле)**: `/status` показывает live≥1,
+  но запрос krepika через шлюз падает по таймауту, а следующие — за ~25 мс («fetch failed»).
+  Метрики после первого же запроса: `poolOk=0 poolFail=2` — оба «живых» прокси сожжены
+  (каждый markFail = карантин 10 мин), пул пуст, шлюз мгновенно отвечает 502.
+- **Корень — три несогласованных бюджета + случайный порядок**: api-клиент ждёт 15 с,
+  попытка CONNECT к мёртвому прокси стоит до 12 с (`GATEWAY_UPSTREAM_TIMEOUT_S`),
+  `pickForRequest` перемешивал всех кандидатов (первым мог встать прокси с латентностью
+  13.7 с — заведомо не успевающий), а после abort клиента шлюз **дожигал все 5 попыток**
+  в никуда. Одна кнопка «Обновить цену» выжигала весь живой пул.
+- **Фиксы**: `pickForRequest(n, rng, maxLatencyMs)` — фильтрация кандидатов, чья прощенная
+  латентность не влезает в бюджет клиента (`GATEWAY_MAX_PICK_LATENCY_MS`, default 12 с;
+  если медленнее всех — берём медленных: slow beats 502), сортировка fast-first при
+  активном фильтре, перемешивается только хвост retry (позиция 0 — самый быстрый,
+  первая попытка обязана попадать в бюджет); бюджет шлюза — теперь **только CONNECT**
+  (default 8 с: ответственный CONNECT у живого прокси 1-3 с, страницы идут под tunnel
+  idle + abort клиента); бюджет поиска api поднят до 25 с (`SOURCE_FETCH_TIMEOUT_MS`),
+  для фото — отдельный `PHOTO_FETCH_TIMEOUT_MS` 15 с; цикл retry выходит, если клиент
+  уже отключён (`clientSocket.destroyed` / `res.destroyed`) — чужой abort не сжигает пул;
+  каждая неудачная попытка пишется в лог `{"msg":"pool attempt failed","extra":{kind,addr,err}}`
+  — диагностика 502 без SSH (`docker compose logs proxy-gateway | grep "attempt failed"`).
+- **Юнит-тест** «too slow skipped / fastest first / head never shuffled» в `gateway.test.mjs`
+  (7/7 зелёные). **E2E-драйвер** (scratch gwtest/drive.mjs): бандл-шлюз + прогрев + env-proxy
+  fetch krepika с бюджетом api; до фикса — TimeoutError@15 s и опустошение пула, после —
+  см. лог прогона в этой же сессии.
+
 ### Автоподстановка тегов + glob-audit (07.12.2026)
 
 - **Теги**: новый `GET /items/tags` (requireAuth; `unnest(string_to_array(tags,','))` +
