@@ -168,6 +168,18 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   (`androidApp.buildInfoVersion`); toast ошибки входа теперь печатает конкретную причину
   (`err.message` вместо универсального текста). Правило: «кнопка есть, а вход падает сразу»
   = старый APK-шелл при новом веб-билде (UI грузится с сервера, плагины — из APK).
+- **Размер APK (тот же день, паттерн TVOnline «R8 release»)**: раздаваемый артефакт
+  переведён с debug на **release R8-сборку, подписанную тем же `stockkeeper-debug.p12`**
+  (сертификат `c6d03b2f…` совпадает — ставится поверх без потери данных) +
+  `abiFilters arm64-v8a, armeabi-v7a` (x86/x86_64 = 17 МБ из 27 — мусор для телефонов,
+  ML Kit barhopper ~6 МБ/ABI). 26.8 → **11.1 МБ**; dex 5.0→1.25 МБ. Правила keep:
+  `com.getcapacitor.**` + наследники `Plugin` + `@JavascriptInterface` (мост/плагины по
+  рефлексии); `UpdateChecker/UpdateInstaller` R8 переименовывает — это норм (вызовы
+  скомпилированы), launcher `UpdateActivity` живёт (манифест). Asset остаётся
+  `stockkeeper-debug.apk` — все внешние ссылки/карточка настроек не ломаются.
+  CI: `assembleRelease`, путь артефакта `apk/release/app-release.apk`.
+  Проверено локально: assembleRelease ✓, apksigner — сертификаты debug/release идентичны,
+  abi в APK только arm. Версия 1.4/versionCode 5.
 - **Задача**: как в TVOnline — приложение само находит новую версию и ставит её,
   без похода в браузер/Настройки.
 - **Механика** (всё нативно, WebView не трогается): `android/app/.../UpdateActivity.java`

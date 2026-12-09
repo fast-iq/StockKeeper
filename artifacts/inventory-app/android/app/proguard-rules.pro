@@ -19,3 +19,13 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# --- StockKeeper release (R8) keep rules -----------------------------------
+# Capacitor bridge + plugins are reached reflectively (annotations, JS bridge).
+-keep class com.getcapacitor.** { *; }
+-keep class * extends com.getcapacitor.Plugin { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+# Launcher activity is referenced from the manifest (kept anyway by AGP) and
+# the update classes only live there — no extra rules needed beyond that.

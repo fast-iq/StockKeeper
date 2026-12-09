@@ -58,24 +58,27 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x artifacts/inventory-app/android/gradlew
 
-      - name: Build debug APK
+      - name: Build release APK (R8, arm-only, signed with the stable debug keystore)
         working-directory: artifacts/inventory-app/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleRelease --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: stockkeeper-debug-apk
-          path: artifacts/inventory-app/android/app/build/outputs/apk/debug/app-debug.apk
+          path: artifacts/inventory-app/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 90
 
       # Rolling public release so the Settings page offers a direct download
       # (assets of a public repo need no GitHub login). First run creates the
-      # release with the asset; later runs just replace the asset.
+      # release with the asset; later runs just replace the asset. The asset
+      # name keeps the historical "-debug" spelling so every published link
+      # and the Settings card URL stay valid; the file is a signed release
+      # build with the SAME certificate (upgrades install in place).
       - name: Publish rolling latest-apk release
         timeout-minutes: 5
         run: |
-          cp artifacts/inventory-app/android/app/build/outputs/apk/debug/app-debug.apk stockkeeper-debug.apk
+          cp artifacts/inventory-app/android/app/build/outputs/apk/release/app-release.apk stockkeeper-debug.apk
           export GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
           gh release create latest-apk \
             --title "StockKeeper Android (debug)" \
