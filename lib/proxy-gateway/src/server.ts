@@ -9,7 +9,7 @@ import net from "node:net";
 import { PassThrough } from "node:stream";
 import type { Duplex } from "node:stream";
 import { decide } from "./policy.js";
-import type { ProxyPool } from "./pool.js";
+import type { Entry, ProxyPool } from "./pool.js";
 
 export interface GatewayMetrics {
   connectTotal: number;
@@ -22,11 +22,25 @@ export interface GatewayMetrics {
   lastCycle?: { ts: string; probed: number; ok: number } | null;
 }
 
-const ATTEMPTS = 5;
-// Same reasoning as the prober: pooled free proxies may need >6 s end-to-end
-// from far-away egresses. Overridable via env for nearby-proxy setups.
+const ATTEMPTS = 5; // sequential tries for the plain-HTTP forward path
+// CONNECT path races candidates instead: free proxies churn between probe
+// and use (proved 09.12: ECONNRESET/503 on proxies probed OK seconds ago),
+// so wall-clock to "some proxy answers" is what the client budget must
+// cover — the sum-of-sequential-tries model loses even with a live pool.
+const RACE_WIDTH = Number(process.env.GATEWAY_RACE_WIDTH ?? 3);
+const RACE_HEDGE_MS = Number(process.env.GATEWAY_HEDGE_MS ?? 1_500);
+// Budget for the upstream CONNECT handshake ONLY (TCP + "200 Connection
+// Established") — page bytes flow later under the tunnel idle timeout and
+// the client's own abort. A proxy that needs >8 s just to answer CONNECT
+// will not finish a page inside any sane client budget either.
 const PER_UPSTREAM_TIMEOUT_MS =
-  Number(process.env.GATEWAY_UPSTREAM_TIMEOUT_S ?? 12) * 1000;
+  Number(process.env.GATEWAY_UPSTREAM_TIMEOUT_S ?? 8) * 1000;
+// Skip candidates whose probed latency cannot fit the api-server budget
+// (SOURCE_FETCH_TIMEOUT_MS, default 25 s): trying them wastes an attempt
+// AND quarantines a proxy that was actually fine for slower traffic.
+const MAX_PICK_LATENCY_MS = Number(
+  process.env.GATEWAY_MAX_PICK_LATENCY_MS ?? 12_000,
+);
 const TUNNEL_IDLE_MS = 120_000;
 
 interface Upstream {
@@ -108,6 +122,79 @@ function pipeBidirectional(a: Duplex, b: Duplex): void {
   b.pipe(a);
 }
 
+// Failure diagnostics: without this a 502 in production is undiagnosable
+// (SSH-free support relies on `docker compose logs proxy-gateway`).
+function attemptFailed(
+  kind: "connect" | "http",
+  addr: string,
+  err: unknown,
+): void {
+  console.log(
+    JSON.stringify({
+      ts: new Date().toISOString(),
+      msg: "pool attempt failed",
+      extra: {
+        kind,
+        addr,
+        err: err instanceof Error ? err.message : String(err),
+      },
+    }),
+  );
+}
+
+function destroyUpstreamConn(up: Duplex): void {
+  const sock = up as unknown as { __prepend?: Duplex; destroy?: () => void };
+  sock.__prepend?.destroy();
+  sock.destroy?.();
+}
+
+// Hedge-race: fire the fastest candidate immediately, the next ones every
+// RACE_HEDGE_MS. First proxy to answer CONNECT wins and serves the client;
+// the rest are torn down. Total wall clock to success is ~the fastest
+// live proxy, not the sum of all dead ones tried in order.
+function raceUpstreams(
+  pool: ProxyPool,
+  metrics: GatewayMetrics,
+  candidates: Entry[],
+  host: string,
+  port: number,
+): Promise<Duplex | null> {
+  return new Promise((resolve) => {
+    if (candidates.length === 0) return resolve(null);
+    let done = false;
+    let pending = candidates.length;
+    const timers: NodeJS.Timeout[] = [];
+    const tryOne = (entry: Entry): void => {
+      const started = Date.now();
+      connectViaUpstream(splitAddr(entry.addr), host, port).then(
+        (up) => {
+          if (done) return destroyUpstreamConn(up); // late winner: nobody waits
+          done = true;
+          timers.forEach(clearTimeout);
+          pool.markOk(entry.addr, Date.now() - started);
+          metrics.poolOk += 1;
+          resolve(up);
+        },
+        (e) => {
+          pool.markFail(entry.addr);
+          metrics.poolFail += 1;
+          attemptFailed("connect", entry.addr, e);
+          pending -= 1;
+          if (!done && pending === 0) resolve(null);
+        },
+      );
+    };
+    candidates.forEach((entry, i) => {
+      if (i === 0) return tryOne(entry);
+      timers.push(
+        setTimeout(() => {
+          if (!done) tryOne(entry);
+        }, i * RACE_HEDGE_MS),
+      );
+    });
+  });
+}
+
 function directConnect(host: string, port: number): Promise<Duplex> {
   return new Promise((resolve, reject) => {
     const sock = net.connect({ host, port });
@@ -173,8 +260,13 @@ export function createGatewayServer(
         (upstream as Duplex).pipe(res);
         return;
       }
-      const candidates = pool.pickForRequest(ATTEMPTS);
+      const candidates = pool.pickForRequest(
+        ATTEMPTS,
+        undefined,
+        MAX_PICK_LATENCY_MS,
+      );
       for (const entry of candidates) {
+        if (res.writableEnded || res.destroyed) return; // client gone: stop burning quarantine
         // Plain HTTP through a proxy = resend the same absolute-form request.
         const c = splitAddr(entry.addr);
         const up = net.connect({ host: c.host, port: c.port });
@@ -196,9 +288,10 @@ export function createGatewayServer(
           up.pipe(res);
           metrics.poolOk += 1;
           return;
-        } catch {
+        } catch (e) {
           up.destroy();
           metrics.poolFail += 1;
+          attemptFailed("http", entry.addr, e);
         }
       }
       res.writeHead(502, { "content-type": "text/plain" });
@@ -250,29 +343,22 @@ export function createGatewayServer(
     }
 
     void (async () => {
-      const candidates = pool.pickForRequest(ATTEMPTS);
-      for (const entry of candidates) {
-        const started = Date.now();
-        try {
-          const up = await connectViaUpstream(
-            splitAddr(entry.addr),
-            host,
-            port,
-          );
-          pool.markOk(entry.addr, Date.now() - started);
-          metrics.poolOk += 1;
-          const prepend = (up as unknown as { __prepend?: Duplex }).__prepend;
-          established(prepend ?? up);
-          return;
-        } catch {
-          pool.markFail(entry.addr);
-          metrics.poolFail += 1;
-        }
-      }
-      clientSocket.write(
-        "HTTP/1.1 502 Bad Gateway\r\nProxy-Connection: close\r\n\r\n",
+      const up = await raceUpstreams(
+        pool,
+        metrics,
+        pool.pickForRequest(RACE_WIDTH, undefined, MAX_PICK_LATENCY_MS),
+        host,
+        port,
       );
-      clientSocket.destroy();
+      if (!up) {
+        clientSocket.write(
+          "HTTP/1.1 502 Bad Gateway\r\nProxy-Connection: close\r\n\r\n",
+        );
+        clientSocket.destroy();
+        return;
+      }
+      const prepend = (up as unknown as { __prepend?: Duplex }).__prepend;
+      established(prepend ?? up);
     })();
   });
 

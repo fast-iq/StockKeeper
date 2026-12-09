@@ -138,8 +138,11 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 23. **Прокси поиска по источникам (`services/source-search.ts`) — только через SSRF-гард**:
     разрешены лишь http/https без креденшелов; локальные имена (`localhost`/`.local`/`.internal`),
     IP-literal'ы и **все** DNS-ответы резолвера на приватные/loopback/link-local/CGNAT/multicast
-    блокируются; каждый редирект (≤3 hops) проверяется заново, таймаут 8 с, лимит тела 2 МиБ,
-    rate-limit 30/мин на аккаунт. Шаблоны — только с `{sku}`/`{barcode}`
+    блокируются; каждый редирект (≤3 hops) проверяется заново, лимит тела 2 МиБ,
+    rate-limit 30/мин на аккаунт. Бюджет поиска `SOURCE_FETCH_TIMEOUT_MS` (default 25 с —
+    должен оплачивать несколько шлюзовых попыток × `GATEWAY_UPSTREAM_TIMEOUT_S` + медленную
+    страницу; пустой пул отвечает 502 мгновенно, так что широкий бюджет не «ждёт мертвых»),
+    бюджет фото — отдельный `PHOTO_FETCH_TIMEOUT_MS` (default 15 с, фото грузятся пачками). Шаблоны — только с `{sku}`/`{barcode}`
     (`validateTemplateSyntax` до записи в БД). TOCTOU между DNS-проверкой и connect принят
     и документирован — guard не упрощать и не отключать ради «работы» внутренних адресов.
     **Тот же guard обязателен для `fetchImage`/`GET /data-sources/photo`** (фото-прокси): он
@@ -272,6 +275,9 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   `probedTotal`/`lastCycle` — по ним и диагностируется «пустой пул» (симптом в UI:
   «Источник недоступен или запретил запрос» за <1 с = 502 от гейтвея, а не бан цели).
 - **Env-тюнинг**: `GATEWAY_REFRESH_MIN`(15 списки), `GATEWAY_PROBE_MIN`(10 ре-проба),
+  `GATEWAY_MAX_PICK_LATENCY_MS`(12000 — порог «успеет ли в бюджет клиента» при выборе),
+  `GATEWAY_UPSTREAM_TIMEOUT_S`(8 — только CONNECT-рукопожатие),
+  `SOURCE_FETCH_TIMEOUT_MS`(25000 поиск)/`PHOTO_FETCH_TIMEOUT_MS`(15000 фото) на api,
   `GATEWAY_TTL_MIN`(45), `GATEWAY_PROBE_CONCURRENCY`(15), `GATEWAY_PROBE_BATCH`(250),
   `GATEWAY_MAX_LIVE`(25), `GATEWAY_PROBE_HOST`(www.krepika.ru). Метрики: `GET /status`, `GET /healthz`.
 - **Живые пробы (05.12, scratch live-gateway.mjs, собранный бандл)**: списки TheSpeedX+proxifly

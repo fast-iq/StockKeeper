@@ -113,13 +113,33 @@ export class ProxyPool {
       .sort((a, b) => b.score - a.score || a.latencyMs - b.latencyMs);
   }
 
-  /** Top-N serving candidates, score-ordered with a light shuffle so not
-   * every request hammers the single best proxy (their owners hate that). */
-  pickForRequest(n: number, rng: () => number = Math.random): Entry[] {
-    const top = this.live().slice(0, Math.max(n * 2, n));
-    for (let i = top.length - 1; i > 0; i -= 1) {
+  /** Top-N serving candidates for a request budget. Entries whose probed
+   * latency already exceeds `maxLatencyMs` can never deliver inside the
+   * client's timeout, yet each tried one burns a 10-minute quarantine —
+   * so they are skipped (unless nothing faster exists: slow beats 502).
+   * The light shuffle stays among the eligible head so we do not hammer
+   * the single best proxy (their owners hate that). */
+  pickForRequest(
+    n: number,
+    rng: () => number = Math.random,
+    maxLatencyMs = Number.POSITIVE_INFINITY,
+  ): Entry[] {
+    const live = this.live();
+    const eligible = live.filter((e) => e.latencyMs <= maxLatencyMs);
+    // When the budget filter is active, proven-fast matters more than a
+    // marginally better EWMA score: a 13 s proxy inside a 25 s budget loses
+    // to a 6 s one every time (score-desc live() order would try it first).
+    const base = (
+      eligible.length
+        ? eligible.sort((a, b) => a.latencyMs - b.latencyMs)
+        : live
+    ).slice(0, Math.max(n * 2, n));
+    const top = [...base];
+    // Shuffle the RETRY tail only — position 0 stays the fastest candidate:
+    // the first attempt is the one that has to fit the client's budget.
+    for (let i = top.length - 1; i > 1; i -= 1) {
       if (rng() < 0.5) {
-        const j = Math.floor(rng() * (i + 1));
+        const j = 1 + Math.floor(rng() * i);
         [top[i], top[j]] = [top[j], top[i]];
       }
     }

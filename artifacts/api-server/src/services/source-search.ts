@@ -38,9 +38,17 @@ export type LookupFn = (
 ) => Promise<Array<{ address: string }>>;
 
 const MAX_HOPS = 3;
-// Via free-proxy egress a real page can take >10 s; direct targets return
-// far sooner, so a wider budget only slows down genuinely-dead upstreams.
-const TIMEOUT_MS = Number(process.env.SOURCE_FETCH_TIMEOUT_MS ?? 15_000);
+// Search via the free-proxy egress is a MULTI-attempt journey inside one
+// client request: the gateway may try a proxy whose CONNECT dies (<=8 s,
+// GATEWAY_UPSTREAM_TIMEOUT_S) before a good one streams the page (proven
+// real latency from RU egress: 6-15 s). 15 s could not even pay for one
+// failed attempt + one good page, so healthy pools still returned timeout.
+// An EMPTY pool fails instantly (gateway 502), so the wider budget only
+// costs time on genuinely-dead upstreams.
+const TIMEOUT_MS = Number(process.env.SOURCE_FETCH_TIMEOUT_MS ?? 25_000);
+// Photos are small, requested in bursts by the UI, and mostly direct-host
+// — they must not inherit the search budget or dead hosts stall the page.
+const IMAGE_TIMEOUT_MS = Number(process.env.PHOTO_FETCH_TIMEOUT_MS ?? 15_000);
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_RESULTS = 10;
 
@@ -229,8 +237,8 @@ export function validateTemplateSyntax(template: string): URL {
 
 // ---------------------------------------------------------------- fetching
 
-function timeoutSignal(): AbortSignal {
-  return AbortSignal.timeout(TIMEOUT_MS);
+function timeoutSignal(ms: number = TIMEOUT_MS): AbortSignal {
+  return AbortSignal.timeout(ms);
 }
 
 async function readLimitedBody(res: Response): Promise<string> {
@@ -374,7 +382,7 @@ export async function fetchImage(
     try {
       res = await fetchFn(current, {
         redirect: "manual",
-        signal: timeoutSignal(),
+        signal: timeoutSignal(IMAGE_TIMEOUT_MS),
         headers: {
           ...profile.headers("image"),
           // Hotlink protection wins over the generic profile.
