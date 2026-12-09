@@ -158,6 +158,38 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Автообновление APK в приложении (паттерн TVOnline) (09.12.2026)
+
+- **Диагностика «кнопка Google выдает ошибку» (тот же день)**: карточка APK в
+  настройках показывала `release.published_at` — дату СОЗДАНИЯ rolling-релиза (4 дек),
+  хотя ассет перезаписывается каждой сборкой: пользователь ставил декабрьский APK 1.1
+  (в нём нет плагина `@capacitor/browser`) и получал мгновенную ошибку на «Продолжить с
+  Google». Фиксы: карточка показывает `asset.updated_at` + версию из версионного релиза
+  (`androidApp.buildInfoVersion`); toast ошибки входа теперь печатает конкретную причину
+  (`err.message` вместо универсального текста). Правило: «кнопка есть, а вход падает сразу»
+  = старый APK-шелл при новом веб-билде (UI грузится с сервера, плагины — из APK).
+- **Задача**: как в TVOnline — приложение само находит новую версию и ставит её,
+  без похода в браузер/Настройки.
+- **Механика** (всё нативно, WebView не трогается): `android/app/.../UpdateActivity.java`
+  (новый launcher-активити вместо `MainActivity`, убрался) — при старте, не чаще 1/сутки
+  (SharedPreferences `stockkeeper_update.lastCheckMs`, статический флаг от rotation),
+  в фоновом потоке `UpdateChecker` тянет `api.github.com/repos/fast-iq/StockKeeper/releases/latest`,
+  сравнивает `tag_name` (снимая `v`) с `versionName` покомпонентно; новее → нативный
+  AlertDialog (ru/en ресурсы `strings-update.xml`) → «Скачать» → `UpdateInstaller` качает
+  asset `.apk` в `getCacheDir()` (FileProvider `cache-path` уже был в file_paths.xml) →
+  системный установщик; нет права установки (O+) → экран `MANAGE_UNKNOWN_APP_SOURCES`,
+  нет установщика → страница релиза. Манифест: `REQUEST_INSTALL_PACKAGES`.
+- **Релизы**: `android.yml` сверх rolling `latest-apk` (он prerelease и в `/latest`
+  не попадает) публикует **версионный** релиз `v<versionName>` (не-prerelease) с тем же
+  ассетом — именно его читает `/releases/latest`. Пересборка той же версии = clobber ассета.
+- **Версии**: versionCode 4 / versionName 1.3 — механизм приезжает в 1.3; с 1.2 обновление
+  всё ещё вручную (последний раз).
+- **Проверки**: локальная сборка `assembleDebug` (JDK21+SDK, android-local-build) ✓ —
+  компилятор главный гейт для Java-кода актива; в CI «Android APK» — публикация v1.3.
+- **Инварианты**: `releases/latest` = версионный релиз APK (не переводить его в prerelease!);
+  `versionName` в `android/app/build.gradle` = тегу релиза, бампить на каждый APK-коммит;
+  launcher-активити теперь `.UpdateActivity` — не возвращать `.MainActivity`.
+
 ### Google-вход в APK через системный браузер (09.12.2026)
 
 - **Проблема**: в APK (Capacitor WebView грузит прод-сайт) кнопка Google не работала:

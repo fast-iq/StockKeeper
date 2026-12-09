@@ -83,3 +83,17 @@ jobs:
             --notes "Актуальная debug-сборка APK: обновляется автоматически при каждой сборке из main. Ставится поверх установленного приложения." \
             stockkeeper-debug.apk || true
           gh release upload latest-apk stockkeeper-debug.apk --clobber
+
+      # Versioned (non-prerelease) release vX.Y — the target of the in-app
+      # update check (UpdateChecker reads releases/latest, TVOnline pattern).
+      # Same version rebuilt → the asset is just replaced (--clobber).
+      - name: Publish versioned release
+        timeout-minutes: 5
+        run: |
+          VERSION=$(grep -oE 'versionName "[0-9.]+"' artifacts/inventory-app/android/app/build.gradle | grep -oE '[0-9.]+')
+          export GITHUB_TOKEN="${{ secrets.GITHUB_TOKEN }}"
+          gh release create "v${VERSION}" \
+            --title "StockKeeper ${VERSION}" \
+            --notes "StockKeeper ${VERSION}. Ставится поверх установленной версии." \
+            stockkeeper-debug.apk || true
+          gh release upload "v${VERSION}" stockkeeper-debug.apk --clobber

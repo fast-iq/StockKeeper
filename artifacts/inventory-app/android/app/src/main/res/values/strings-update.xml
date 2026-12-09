@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="update_available">New version available: %1$s</string>
+    <string name="update_no_notes">No description</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
+    <string name="update_downloading">Downloading update…</string>
+    <string name="update_failed">Update failed</string>
+    <string name="update_grant_install">Allow installing apps from unknown sources in settings</string>
+</resources>

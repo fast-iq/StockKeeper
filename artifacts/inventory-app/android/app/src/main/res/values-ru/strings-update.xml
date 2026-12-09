@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="update_available">Доступна новая версия: %1$s</string>
+    <string name="update_no_notes">Без описания</string>
+    <string name="update_download">Скачать</string>
+    <string name="update_later">Позже</string>
+    <string name="update_downloading">Скачивание обновления…</string>
+    <string name="update_failed">Не удалось обновиться</string>
+    <string name="update_grant_install">Разрешите установку из неизвестных источников в настройках</string>
+</resources>
