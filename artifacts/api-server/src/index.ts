@@ -4,6 +4,7 @@ import {
   getProductionMigrationUrl,
   runDatabaseMigrations,
 } from "@workspace/db/migrations";
+import { cleanupExpiredCache } from "./services/photo-cache";
 import { fileURLToPath } from "node:url";
 
 const rawPort = process.env["PORT"];
@@ -30,6 +31,10 @@ async function startServer() {
     });
     logger.info("Production database migrations are up to date");
   }
+
+  // Очистка истёкшего кэша фото при старте (PHOTO_CACHE_TTL_MS, по умолчанию 7 дней).
+  await cleanupExpiredCache();
+  logger.info("Photo cache cleanup done");
 
   app.listen(port, (err) => {
     if (err) {

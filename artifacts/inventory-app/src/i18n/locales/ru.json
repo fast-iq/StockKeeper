@@ -108,6 +108,7 @@
     "colItem": "Товар",
     "colSku": "Артикул",
     "colCategory": "Категория",
+    "colPrice": "Цена",
     "colQuantity": "Количество",
     "colLocation": "Местонахождение",
     "noItemsFound": "Товары не найдены",

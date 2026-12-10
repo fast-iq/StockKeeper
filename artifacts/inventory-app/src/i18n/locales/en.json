@@ -108,6 +108,7 @@
     "colItem": "Item",
     "colSku": "SKU",
     "colCategory": "Category",
+    "colPrice": "Price",
     "colQuantity": "Quantity",
     "colLocation": "Location",
     "noItemsFound": "No items found",

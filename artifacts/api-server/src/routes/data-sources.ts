@@ -23,6 +23,7 @@ import {
 } from "../services/source-search";
 import { shopKey } from "../services/price-selection";
 import { recordItemEvent } from "../services/item-events";
+import { getCachedPhoto, storeCachedPhoto } from "../services/photo-cache";
 
 const router: IRouter = Router();
 
@@ -183,7 +184,13 @@ router.get(
       return;
     }
     try {
+      const cached = await getCachedPhoto(raw);
+      if (cached) {
+        res.setHeader("Content-Type", cached.contentType);
+        return res.status(200).end(cached.body);
+      }
       const { contentType, body } = await fetchImage(raw);
+      await storeCachedPhoto(raw, body, contentType);
       res.setHeader("Content-Type", contentType);
       res.status(200).end(Buffer.from(body));
     } catch (error) {
@@ -205,6 +212,7 @@ router.get(
       }
       throw error;
     }
+    return;
   },
 );
 

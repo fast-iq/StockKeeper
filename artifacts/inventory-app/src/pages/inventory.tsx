@@ -331,6 +331,9 @@ export default function InventoryPage() {
                           <th className="px-4 py-3 font-medium text-right">
                             {t("inventory.colQuantity")}
                           </th>
+                          <th className="px-4 py-3 font-medium text-right">
+                            {t("inventory.colPrice")}
+                          </th>
                           <th className="px-4 py-3 font-medium">
                             {t("inventory.colLocation")}
                           </th>
@@ -645,16 +648,6 @@ function ItemRow({ item }: { item: Item }) {
               {t("inventory.lowStock")}
             </span>
           ) : null}
-          {item.price != null && (
-            <span
-              className="ml-2 text-xs font-mono text-muted-foreground text-left"
-              data-testid={`text-price-${item.id}`}
-              title={priceMeta(item)}
-            >
-              {formatPrice(item.price)}
-              <PriceMeta item={item} />
-            </span>
-          )}
           <button
             className="w-6 h-6 flex items-center justify-center rounded border border-border bg-card hover:bg-muted opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground hover:text-foreground"
             onClick={() => handleQuantityChange(1)}
@@ -663,6 +656,18 @@ function ItemRow({ item }: { item: Item }) {
             +
           </button>
         </div>
+      </td>
+      <td className="px-4 py-3 text-right">
+        {item.price != null && (
+          <span
+            className="font-mono font-bold text-muted-foreground"
+            data-testid={`text-price-${item.id}`}
+            title={priceMeta(item)}
+          >
+            {formatPrice(item.price)}
+            <PriceMeta item={item} />
+          </span>
+        )}
       </td>
       <td className="px-4 py-3 text-muted-foreground text-xs">
         {locationDisplay || "-"}
