@@ -914,6 +914,8 @@ export default function ItemDetailPage() {
                   itemId={id}
                   initialQuery={item.sku || item.barcode || ""}
                   initialQuantity={quantity}
+                  cardPhotoUrl={item.photoUrl}
+                  cardNotes={item.notes}
                 />
                 <div className="bg-card rounded-xl border border-border overflow-hidden">
                   <div className="bg-muted/50 p-4 border-b border-border flex items-center justify-between">

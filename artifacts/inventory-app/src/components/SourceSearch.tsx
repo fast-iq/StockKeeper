@@ -14,6 +14,7 @@ import {
   getGetDashboardStatsQueryKey,
   getListItemPricesQueryKey,
   type SourceSearchResultItem,
+  type UpdateItemBody,
 } from "@workspace/api-client-react";
 import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,8 @@ export function SourceSearch({
   onApply,
   initialQuery,
   initialQuantity,
+  cardPhotoUrl,
+  cardNotes,
 }: {
   itemId?: number;
   mode?: "detail" | "new";
@@ -59,6 +62,9 @@ export function SourceSearch({
   ) => void;
   initialQuery: string;
   initialQuantity: number;
+  /** Текущие значения карточки: «взять результат» дополняет только пустые поля. */
+  cardPhotoUrl?: string | null;
+  cardNotes?: string | null;
 }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
@@ -140,9 +146,16 @@ export function SourceSearch({
       toastApplied();
       return;
     }
-    if (itemId == null || r.price == null || updateItem.isPending) return;
+    if (itemId == null || updateItem.isPending) return;
+    // Цена обновляется, пустые поля (фото, ссылка) — дополняются.
+    const data: UpdateItemBody = {};
+    if (r.price != null) data.price = r.price;
+    if (!cardPhotoUrl?.trim() && r.imageUrl) data.photoUrl = r.imageUrl;
+    if (!cardNotes?.trim() && r.url) data.notes = r.url;
+    if (data.price == null && data.photoUrl == null && data.notes == null)
+      return;
     updateItem.mutate(
-      { id: itemId, data: { price: r.price } },
+      { id: itemId, data },
       {
         onSuccess: () => {
           refreshItem();
@@ -171,17 +184,30 @@ export function SourceSearch({
         updated?: boolean;
         price?: number;
         shopName?: string;
+        filled?: string[];
         error?: string;
       } | null;
+      const fieldLabel = (data?.filled ?? [])
+        .map((f) =>
+          f === "photoUrl" ? t("sources.fieldPhoto") : t("sources.fieldNotes"),
+        )
+        .join(", ");
       if (!res.ok) {
         setActionError(data?.error || t("sources.refreshFailed"));
-      } else if (data?.updated && data.price != null) {
+      } else if (data?.updated || fieldLabel) {
         qc.invalidateQueries({ queryKey: getGetItemQueryKey(itemId) });
         qc.invalidateQueries({ queryKey: getListItemsQueryKey() });
         qc.invalidateQueries({ queryKey: getListItemPricesQueryKey(itemId) });
         qc.invalidateQueries({ queryKey: itemEventsQueryKey });
+        const filledNote = fieldLabel
+          ? t("sources.fieldsFilled", { fields: fieldLabel })
+          : null;
         setRefreshedNote(
-          `${formatPrice(data.price)}${data.shopName ? ` · ${data.shopName}` : ""}`,
+          data?.updated && data.price != null
+            ? t("sources.refreshed", {
+                note: `${formatPrice(data.price)}${data.shopName ? ` · ${data.shopName}` : ""}`,
+              }) + (filledNote ? ` · ${filledNote}` : "")
+            : filledNote,
         );
         setTimeout(() => setRefreshedNote(null), 4000);
       } else {
@@ -371,7 +397,7 @@ export function SourceSearch({
             className="text-xs text-primary"
             data-testid="text-price-refreshed"
           >
-            {t("sources.refreshed", { note: refreshedNote })}
+            {refreshedNote}
           </p>
         )}
       </div>
@@ -408,7 +434,7 @@ export function SourceSearch({
                     )}
                   </div>
                 </div>
-                {(mode === "new" || r.price != null) && (
+                {(mode === "new" || r.price != null || r.imageUrl || r.url) && (
                   <Button
                     type="button"
                     size="sm"
@@ -420,7 +446,7 @@ export function SourceSearch({
                   >
                     {mode === "new"
                       ? t("sources.fillCard")
-                      : t("sources.applyPrice")}
+                      : t("sources.applyResult")}
                   </Button>
                 )}
                 {r.url && (

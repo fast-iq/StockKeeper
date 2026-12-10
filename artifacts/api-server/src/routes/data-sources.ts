@@ -19,6 +19,7 @@ import {
   searchDataSource,
   fetchImage,
   validateTemplateSyntax,
+  assertPublicHttpUrl,
   SourceSearchError,
 } from "../services/source-search";
 import { shopKey } from "../services/price-selection";
@@ -243,9 +244,11 @@ router.delete("/data-sources/:id", requireAuth, async (req, res) => {
   res.sendStatus(204);
 });
 
-// Фича 5: «обновить цену из источника» — сервер ищет товар по SKU/штрихкоду/
-// названию через выбранный источник, берёт первую цену, обновляет карточку,
-// пишет точку в историю цен (магазин = имя источника) и событие price.
+// Фича 5: «обновить из источника» — сервер ищет товар по SKU/штрихкоду/
+// названию через выбранный источник, обновляет цену (плюс точка в историю цен,
+// магазин = имя источника, и событие price) и ДОПОЛНЯЕТ пустые поля карточки
+// (фото, ссылка на товар) из найденного результата. Непустые поля НЕ
+// перезаписываются — единственное поле, которое меняется всегда, это цена.
 router.post(
   "/items/:id/refresh-price",
   requireAuth,
@@ -276,6 +279,8 @@ router.post(
         sku: itemsTable.sku,
         barcode: itemsTable.barcode,
         price: itemsTable.price,
+        photoUrl: itemsTable.photoUrl,
+        notes: itemsTable.notes,
       })
       .from(itemsTable)
       .where(
@@ -314,8 +319,36 @@ router.post(
       }
       throw error;
     }
-    const hit = outcome.results.find((r) => r.price != null && r.price > 0);
-    if (!hit || hit.price == null) {
+    const priceHit = outcome.results.find(
+      (r) => r.price != null && r.price > 0,
+    );
+    // Для дополнения карточки берём результат с ценой, а если цены нет —
+    // первый результат: фото/ссылка могут быть и там, где источник не отдал цену.
+    const infoHit = priceHit ?? outcome.results[0];
+    // Пустые поля карточки дополняем из источника; непустые не трогаем.
+    const filled: string[] = [];
+    const enrich: { photoUrl?: string; notes?: string } = {};
+    if (infoHit) {
+      if (!item.photoUrl?.trim() && infoHit.imageUrl) {
+        try {
+          // В БД не попадают приватные/служебные адреса — тот же SSRF-гард,
+          // что и у поиска (инвариант 23); фото отдаётся через photo-прокси.
+          enrich.photoUrl = (await assertPublicHttpUrl(infoHit.imageUrl)).href;
+          filled.push("photoUrl");
+        } catch {
+          /* недоступный/приватный URL картинки — пропускаем, не ошибка поиска */
+        }
+      }
+      if (!item.notes?.trim() && infoHit.url) {
+        try {
+          enrich.notes = (await assertPublicHttpUrl(infoHit.url)).href;
+          filled.push("notes");
+        } catch {
+          /* то же: ссылку не сохраняем, остальное обновляем */
+        }
+      }
+    }
+    if (!priceHit && filled.length === 0) {
       res.json({
         updated: false,
         sourceError: outcome.sourceError ?? "no-price",
@@ -346,7 +379,7 @@ router.post(
         );
     }
     const today = new Date().toISOString().slice(0, 10);
-    if (shop) {
+    if (shop && priceHit?.price != null) {
       // Одна точка на (товар, магазин, дата): повторное нажатие не плодит дубли.
       const [existing] = await db
         .select({ id: itemPricesTable.id, price: itemPricesTable.price })
@@ -363,21 +396,29 @@ router.post(
           userId,
           itemId: item.id,
           shopId: shop.id,
-          price: hit.price,
+          price: priceHit.price,
           priceDate: today,
         });
       }
     }
     await db
       .update(itemsTable)
-      .set({ price: hit.price })
+      .set({
+        ...(priceHit?.price != null ? { price: priceHit.price } : {}),
+        ...enrich,
+      })
       .where(and(eq(itemsTable.id, item.id), eq(itemsTable.userId, userId)));
-    await recordItemEvent(userId, item.id, "price", { price: hit.price });
+    if (priceHit?.price != null) {
+      await recordItemEvent(userId, item.id, "price", {
+        price: priceHit.price,
+      });
+    }
     res.json({
-      updated: true,
-      price: hit.price,
-      shopName: source.name,
-      url: hit.url,
+      updated: priceHit?.price != null,
+      ...(priceHit?.price != null
+        ? { price: priceHit.price, shopName: source.name, url: priceHit.url }
+        : {}),
+      ...(filled.length ? { filled, ...enrich } : {}),
     });
   },
 );
