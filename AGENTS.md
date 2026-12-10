@@ -189,7 +189,8 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   прогоне = отмена language-сценариев).
 - **Проверки**: `test:audit` 1/1 зелёный (embedded-PG 5436, схема через transfer
   харнес); полный гейт GATE-OK (format ✓, lint 0/0, typecheck 0, test fail 0,
-  build ✓, audit 0).
+  build ✓, audit 0). CI на `2790ea9`: 6/6 прогонов success, включая шаг
+  «Audit-mode checklist regression (browser)».
 
 ### Источники: дополняют карточку, а не только цену (10.12.2026)
 
