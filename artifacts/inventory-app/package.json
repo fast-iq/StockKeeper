@@ -9,7 +9,8 @@
     "serve": "vite preview --config vite.config.ts --host 0.0.0.0",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:data-exchange": "node tests/run-data-exchange.mjs",
-    "test:barcode": "node tests/run-data-exchange.mjs barcode.browser.test.mjs"
+    "test:barcode": "node tests/run-data-exchange.mjs barcode.browser.test.mjs",
+    "test:audit": "node tests/run-data-exchange.mjs audit.browser.test.mjs"
   },
   "devDependencies": {
     "@capacitor-mlkit/barcode-scanning": "8.2.2",

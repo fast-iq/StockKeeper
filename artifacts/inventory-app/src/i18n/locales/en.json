@@ -520,6 +520,20 @@
     "invalidCode": "Invalid code",
     "setupFailed": "Could not start 2FA setup"
   },
+  "audit": {
+    "mode": "Inventory mode",
+    "finish": "Finish",
+    "selectLocation": "Storage location…",
+    "noLocationHint": "Pick a storage location — the list becomes a checklist",
+    "progress": "Checked {{done}} of {{total}}",
+    "missingCount": "missing: {{missing}}",
+    "found": "Found",
+    "absent": "Missing",
+    "qtySave": "Apply",
+    "addBtn": "Add missing item",
+    "reason": "Stocktaking",
+    "doneToast": "Inventory finished: {{done}} checked, {{missing}} missing"
+  },
   "quickScan": {
     "stock": "In stock",
     "notFound": "No item with barcode {code}",

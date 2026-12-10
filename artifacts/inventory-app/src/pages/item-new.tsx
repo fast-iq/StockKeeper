@@ -92,10 +92,12 @@ function NewItemForm({
   copySource,
   isCopy,
   barcodePreset,
+  locationPreset,
 }: {
   copySource: CopySource | null;
   isCopy: boolean;
   barcodePreset?: string;
+  locationPreset?: string;
 }) {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
@@ -506,7 +508,11 @@ function NewItemForm({
                 <Label htmlFor="locationId">Место хранения</Label>
                 <Select
                   name="locationId"
-                  defaultValue={copySource?.locationId?.toString() ?? "none"}
+                  defaultValue={
+                    copySource?.locationId?.toString() ??
+                    locationPreset ??
+                    "none"
+                  }
                 >
                   <SelectTrigger className="bg-background">
                     <SelectValue placeholder="Выберите место хранения" />
@@ -633,6 +639,9 @@ export default function NewItemPage() {
   const searchParams = new URLSearchParams(window.location.search);
   const copyFromId = searchParams.get("copyFrom");
   const barcodePreset = searchParams.get("barcode") ?? undefined;
+  // Режим инвентаризации кидает сюда ?locationId= — товар «не учтён на полке»,
+  // добавляем сразу в то же место хранения.
+  const locationPreset = searchParams.get("locationId") ?? undefined;
 
   const [copySource, setCopySource] = useState<CopySource | null>(null);
   const [copyLoading, setCopyLoading] = useState(!!copyFromId);
@@ -683,6 +692,7 @@ export default function NewItemPage() {
           copySource={copySource}
           isCopy={!!copyFromId}
           barcodePreset={copyFromId ? undefined : barcodePreset}
+          locationPreset={copyFromId ? undefined : locationPreset}
         />
       </AppLayout>
     </ProtectedRoute>

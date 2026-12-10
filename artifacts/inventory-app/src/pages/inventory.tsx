@@ -8,6 +8,7 @@ import {
   useListItems,
   getListItemsQueryKey,
   getGetItemQueryKey,
+  getListItemTagsQueryKey,
   useUpdateItem,
   useDeleteItem,
 } from "@workspace/api-client-react";
@@ -32,6 +33,8 @@ import {
   Archive,
   Loader2,
   X,
+  ClipboardCheck,
+  Check,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
@@ -87,6 +90,15 @@ export default function InventoryPage() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [scannedCode, setScannedCode] = useState<string | null>(null);
+  // Режим инвентаризации: локальный чек-лист выбранного места. Отметки живут
+  // только в памяти страницы; на сервер уходят сразу (количество — /adjust,
+  // отметка «нет» — спец-тег MISSING_TAG), поэтому перезагрузка/сбой не теряют
+  // уже применённые изменения, теряется только сама отметка о проверке.
+  const { toast } = useToast();
+  const [auditMode, setAuditMode] = useState(false);
+  const [auditStatus, setAuditStatus] = useState<
+    Record<number, "ok" | "missing">
+  >({});
 
   const { data: categories } = useListCategories({
     query: { queryKey: getListCategoriesQueryKey() },
@@ -123,8 +135,11 @@ export default function InventoryPage() {
     setDebouncedSearch(value);
     setScannedCode(value);
     // A scanned item must not be hidden by a previously selected shelf/category.
-    setSelectedCategoryId(undefined);
-    setSelectedLocationId(undefined);
+    // In audit mode the shelf filter IS the checklist — keep it.
+    if (!auditMode) {
+      setSelectedCategoryId(undefined);
+      setSelectedLocationId(undefined);
+    }
   };
 
   // Скан-режим: точное совпадение по штрихкоду -> +1/−1 прямо из списка,
@@ -133,6 +148,35 @@ export default function InventoryPage() {
     scannedCode && debouncedSearch === scannedCode
       ? items?.find((item) => item.barcode === scannedCode)
       : undefined;
+
+  const auditActive = auditMode && selectedLocationId != null;
+  const auditTotal = auditActive ? (items?.length ?? 0) : 0;
+  const auditDone = auditActive
+    ? (items?.filter((i) => auditStatus[i.id]).length ?? 0)
+    : 0;
+  const auditMissing = auditActive
+    ? (items?.filter((i) => auditStatus[i.id] === "missing").length ?? 0)
+    : 0;
+
+  const setAuditOne = (id: number, s: "ok" | "missing" | undefined) =>
+    setAuditStatus((prev) => {
+      const next = { ...prev };
+      if (s === undefined) delete next[id];
+      else next[id] = s;
+      return next;
+    });
+
+  const finishAudit = () => {
+    toast({
+      title: t("audit.doneToast", { done: auditDone, missing: auditMissing }),
+    });
+    setAuditMode(false);
+    setAuditStatus({});
+  };
+
+  // Непроверенные выше проверенных — чек-лист «поднимает» оставшиеся строки.
+  const auditRank = (id: number) =>
+    auditStatus[id] === "ok" ? 1 : auditStatus[id] === "missing" ? 2 : 0;
 
   return (
     <ProtectedRoute>
@@ -289,6 +333,20 @@ export default function InventoryPage() {
                   <Archive className="w-4 h-4" />
                 </Button>
                 <Button
+                  variant={auditMode ? "secondary" : "outline"}
+                  size="icon"
+                  className="h-11 w-11 shrink-0"
+                  title={t("audit.mode")}
+                  aria-label={t("audit.mode")}
+                  onClick={() => {
+                    setAuditMode((v) => !v);
+                    setAuditStatus({});
+                  }}
+                  data-testid="button-toggle-audit"
+                >
+                  <ClipboardCheck className="w-4 h-4" />
+                </Button>
+                <Button
                   variant="outline"
                   className="md:hidden"
                   onClick={() => setFiltersOpen(true)}
@@ -299,12 +357,72 @@ export default function InventoryPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 md:p-6 bg-muted/20">
+              {auditMode && (
+                <div
+                  className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3"
+                  data-testid="audit-bar"
+                >
+                  <select
+                    className="h-9 rounded-md border border-border bg-background px-2 text-sm"
+                    value={selectedLocationId ?? ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setSelectedLocationId(v ? Number(v) : undefined);
+                      setSelectedCategoryId(undefined);
+                    }}
+                    aria-label={t("audit.selectLocation")}
+                  >
+                    <option value="">{t("audit.selectLocation")}</option>
+                    {storageLocations.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                  {selectedLocationId ? (
+                    <span
+                      className="text-sm text-muted-foreground"
+                      data-testid="audit-progress"
+                    >
+                      {t("audit.progress", {
+                        done: auditDone,
+                        total: auditTotal,
+                      })}{" "}
+                      · {t("audit.missingCount", { missing: auditMissing })}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-amber-500">
+                      {t("audit.noLocationHint")}
+                    </span>
+                  )}
+                  <div className="ml-auto flex items-center gap-2">
+                    {selectedLocationId ? (
+                      <Link
+                        href={`/items/new?locationId=${selectedLocationId}`}
+                      >
+                        <Button size="sm" variant="outline">
+                          <Plus className="mr-1 h-4 w-4" />
+                          {t("audit.addBtn")}
+                        </Button>
+                      </Link>
+                    ) : null}
+                    <Button
+                      size="sm"
+                      onClick={finishAudit}
+                      data-testid="audit-finish"
+                    >
+                      {t("audit.finish")}
+                    </Button>
+                  </div>
+                </div>
+              )}
               {scannedCode && debouncedSearch === scannedCode && (
                 <ScanQuickBar
                   code={scannedCode}
                   item={exactScanMatch}
                   loading={itemsLoading}
                   onClose={() => setScannedCode(null)}
+                  createLocationId={auditMode ? selectedLocationId : undefined}
                 />
               )}
               {itemsLoading ? (
@@ -315,6 +433,19 @@ export default function InventoryPage() {
                       className="h-16 bg-card border border-border rounded-lg animate-pulse"
                     />
                   ))}
+                </div>
+              ) : auditActive && items && items.length > 0 ? (
+                <div className="space-y-3">
+                  {[...items]
+                    .sort((a, b) => auditRank(a.id) - auditRank(b.id))
+                    .map((item) => (
+                      <AuditItemRow
+                        key={item.id}
+                        item={item}
+                        status={auditStatus[item.id]}
+                        onStatus={(s) => setAuditOne(item.id, s)}
+                      />
+                    ))}
                 </div>
               ) : items && items.length > 0 ? (
                 <>
@@ -878,11 +1009,13 @@ function ScanQuickBar({
   item,
   loading,
   onClose,
+  createLocationId,
 }: {
   code: string;
   item: Item | undefined;
   loading: boolean;
   onClose: () => void;
+  createLocationId?: number;
 }) {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
@@ -1005,7 +1138,12 @@ function ScanQuickBar({
         <Button
           size="sm"
           onClick={() =>
-            setLocation(`/items/new?barcode=${encodeURIComponent(code)}`)
+            setLocation(
+              `/items/new?barcode=${encodeURIComponent(code)}` +
+                (createLocationId != null
+                  ? `&locationId=${createLocationId}`
+                  : ""),
+            )
           }
           data-testid="button-scan-create"
         >
@@ -1027,5 +1165,222 @@ function ScanQuickBar({
         <X className="w-4 h-4" />
       </Button>
     </div>
+  );
+}
+
+// Режим инвентаризации: «Есть» — отметка + (опционально) правка количества
+// через /adjust (событие в журнале с причиной), спец-тег снимается;
+// «Нет» — вешает MISSING_TAG (в данных это именно он, переводится только
+// подпись кнопки), отметка горит красным. Повторное нажатие на активную
+// кнопку снимает локальную отметку (тег не возвращается обратно сам —
+// снимается только когда товар снова нашли).
+const MISSING_TAG = "нет на месте";
+
+function AuditItemRow({
+  item,
+  status,
+  onStatus,
+}: {
+  item: Item;
+  status: "ok" | "missing" | undefined;
+  onStatus: (s: "ok" | "missing" | undefined) => void;
+}) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const updateItem = useUpdateItem();
+  const [qtyText, setQtyText] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const writeTag = async (add: boolean) => {
+    const tags = (item.tags ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const has = tags.includes(MISSING_TAG);
+    if (add === has) return;
+    const next = add
+      ? [...tags, MISSING_TAG]
+      : tags.filter((tg) => tg !== MISSING_TAG);
+    const value = next.join(", ") || null;
+    await updateItem.mutateAsync({ id: item.id, data: { tags: value } });
+    // Инвариант кэшей: список + карточка + пул тегов-подсказок.
+    queryClient.setQueryData<Item>(getGetItemQueryKey(item.id), (old) =>
+      old ? { ...old, tags: value } : old,
+    );
+    queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+    queryClient.invalidateQueries({ queryKey: getListItemTagsQueryKey() });
+  };
+
+  const markFound = async () => {
+    if (status === "ok") {
+      onStatus(undefined);
+      return;
+    }
+    setBusy(true);
+    setFailed(false);
+    try {
+      await writeTag(false);
+      onStatus("ok");
+      setQtyText(String(item.quantity));
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const markMissing = async () => {
+    if (status === "missing") {
+      onStatus(undefined);
+      return;
+    }
+    setBusy(true);
+    setFailed(false);
+    try {
+      await writeTag(true);
+      onStatus("missing");
+      setQtyText(null);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const saveQty = async () => {
+    const parsed = Number(qtyText);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      setFailed(true);
+      return;
+    }
+    const delta = parsed - item.quantity;
+    if (delta === 0) {
+      setQtyText(null);
+      return;
+    }
+    setBusy(true);
+    setFailed(false);
+    try {
+      const res = await fetch(`${BASE}/api/items/${item.id}/adjust`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ delta, reason: t("audit.reason") }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        throw new Error(data?.error || String(res.status));
+      }
+      const updated = await res.json();
+      queryClient.invalidateQueries({ queryKey: getListItemsQueryKey() });
+      queryClient.setQueryData<Item>(getGetItemQueryKey(item.id), (old) =>
+        old ? { ...old, quantity: updated.quantity } : old,
+      );
+      queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
+      setQtyText(null);
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const locationDisplay = [item.locationName, item.location]
+    .filter(Boolean)
+    .join(" · ");
+
+  return (
+    <article
+      className={cn(
+        "rounded-xl border bg-card p-3 shadow-sm transition-colors",
+        status === "ok" && "border-emerald-600/50 bg-emerald-600/5",
+        status === "missing" && "border-destructive/50 opacity-80",
+      )}
+      data-testid={`audit-row-${item.id}`}
+    >
+      <div className="flex items-center gap-3">
+        <ItemThumb
+          src={item.photoUrl}
+          alt={item.name}
+          className="h-10 w-10 rounded-lg"
+          iconClassName="h-4 w-4"
+        />
+        <div className="min-w-0 flex-1">
+          <Link
+            href={`/items/${item.id}`}
+            className="block truncate font-semibold hover:text-primary"
+          >
+            {item.name}
+          </Link>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {item.sku && <span className="mr-2 font-mono">{item.sku}</span>}
+            {item.barcode && (
+              <span className="mr-2 font-mono">{item.barcode}</span>
+            )}
+            {t("quickScan.stock")}{" "}
+            <span className="font-medium text-foreground">{item.quantity}</span>
+            {item.unitSymbol ?? ""}
+            {locationDisplay ? ` · ${locationDisplay}` : ""}
+          </p>
+          {failed && (
+            <p className="text-xs text-destructive" role="alert">
+              {t("events.adjustFailed")}
+            </p>
+          )}
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button
+            size="sm"
+            variant={status === "ok" ? "default" : "outline"}
+            disabled={busy || updateItem.isPending}
+            onClick={() => void markFound()}
+            data-testid={`audit-found-${item.id}`}
+          >
+            <Check className="mr-1 h-4 w-4" />
+            {t("audit.found")}
+          </Button>
+          <Button
+            size="sm"
+            variant={status === "missing" ? "destructive" : "outline"}
+            disabled={busy || updateItem.isPending}
+            onClick={() => void markMissing()}
+            data-testid={`audit-missing-${item.id}`}
+          >
+            <X className="mr-1 h-4 w-4" />
+            {t("audit.absent")}
+          </Button>
+        </div>
+      </div>
+      {status === "ok" && qtyText !== null && (
+        <div className="mt-2 flex items-center gap-2 border-t border-border pt-2">
+          <span className="text-xs text-muted-foreground">
+            {t("inventory.colQuantity")}
+          </span>
+          <Input
+            type="number"
+            min={0}
+            inputMode="numeric"
+            className="h-9 w-24"
+            value={qtyText}
+            onChange={(e) => setQtyText(e.target.value)}
+            data-testid={`audit-qty-${item.id}`}
+          />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={busy}
+            onClick={() => void saveQty()}
+            data-testid={`audit-qty-save-${item.id}`}
+          >
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              t("audit.qtySave")
+            )}
+          </Button>
+        </div>
+      )}
+    </article>
   );
 }
