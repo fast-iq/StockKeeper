@@ -254,8 +254,11 @@ export default function InventoryPage() {
                   </Button>
                 </Link>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1 max-w-md">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* На мобильной ширине поиск — отдельная полноширинная строка:
+                    в ряду с кнопками сканера/архива/фильтра он сжимался до
+                    ~140px, плейсхолдер обрезался и поле не выглядело поиском. */}
+                <div className="relative w-full max-w-md basis-full sm:flex-1 sm:basis-auto">
                   <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder={t("inventory.searchPlaceholder")}
