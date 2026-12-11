@@ -15,15 +15,18 @@ RUN corepack pnpm --filter @workspace/inventory-app run build
 
 # Upstream caddy:2-alpine ships a binary built against golang.org/x/net v0.60.0
 # (CVE-2026-78661 HIGH; fixed only in caddy master go.mod, not in a release).
-# Rebuild the same caddy version with the patched x/net so the Trivy gate stays
-# honestly green. When the pinned base caddy release carries x/net >= 0.62.0,
-# delete this stage and bump CADDY_VERSION together with the base tag.
+# Rebuild the same caddy version with the patched deps so the Trivy gate stays
+# honestly green. klauspost/compress@1.20.2 pins the zstd DoS fix
+# (CVE-2026-116591 HIGH, upstream caddy v2.11.9 still carries 1.20.1).
+# When the pinned base caddy release carries x/net >= 0.62.0 and
+# klauspost/compress >= 1.20.2, delete this stage and bump CADDY_VERSION
+# together with the base tag.
 FROM golang:1.27.4-alpine AS caddybuild
 ARG CADDY_VERSION=v2.11.9
 RUN apk add --no-cache git \
   && git clone --depth 1 --branch ${CADDY_VERSION} https://github.com/caddyserver/caddy /src \
   && cd /src \
-  && go get golang.org/x/net@v0.62.0 \
+  && go get golang.org/x/net@v0.62.0 github.com/klauspost/compress@v1.20.2 \
   && CGO_ENABLED=0 go build -trimpath -o /out/caddy ./cmd/caddy
 
 FROM caddy:2-alpine AS runtime
