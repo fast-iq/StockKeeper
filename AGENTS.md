@@ -158,6 +158,24 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Trivy-гейт валил публикацию образов: новый CVE в бинарнике Caddy (11.12.2026)
+
+- **Симптом**: после `dfd689c` «Build and publish API and web images: skipped» —
+  прод-образы не публикуются, значит `server-update.sh` на VPS не принёс бы новые фичи.
+  Гейт Trivy поймал **свежий DB-алерт** (не регрессию коммита): `caddy` (gobinary) с
+  `klauspost/compress v1.20.1` → CVE-2026-116591 (zstd DoS, HIGH, фикс 1.20.2).
+- **Фикс**: в существующем caddybuild-stage (там уже был пин x/net@v0.62.0 ради
+  CVE-2026-78661) добавлен `go get github.com/klauspost/compress@v1.20.2`
+  (`deploy/docker/Dockerfile.web`). **Правило**: Trivy — гейт публикации образов;
+  «publish skipped» в CI = красный Trivy; лечить пином зависимости в этом stage,
+  не отключать гейт. Локальная проверка без Docker: `git clone --branch v2.11.9` +
+  `go get <пины>` + `go build ./cmd/caddy` + `go version -m ./caddy | grep dep`
+  (выводить бинарник в scratch — `/out` есть только внутри docker-стадии).
+- **Knip** (`continue-on-error: true`) — красный, но не блокер: baseline неиспользуемых
+  экспортов proxy-gateway (используются только юнит-тестами). Локально knip не запускается
+  (oxc-parser → SIGILL на CPU без AVX2, зафиксировано комментарием в ci.yml).
+- **Проверки**: CI на `504e4e2` — Trivy success, publish success, всё green кроме Knip.
+
 ### Поиск и скан на главном экране (10.12.2026)
 
 - **Симптом**: «в последней версии APK на главном экране поиска не увидел». APK тут
