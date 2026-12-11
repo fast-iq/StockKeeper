@@ -112,7 +112,7 @@ jobs:
         run: pnpm --filter @workspace/inventory-app exec playwright install --with-deps chromium
       - name: Confirm imports in browser against isolated test schema
         run: pnpm test:browser
-      - name: Audit-mode checklist regression (browser)
+      - name: Shelf-mode and dashboard-search regressions (browser)
         run: pnpm --filter @workspace/inventory-app run test:audit
 
   build:

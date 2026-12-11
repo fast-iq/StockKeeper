@@ -129,6 +129,24 @@ export default function InventoryPage() {
 
   useEffect(() => () => clearTimeout(searchTimerRef.current), []);
 
+  // Deep-link с главного экрана: ?search= фильтрует список, ?barcode=
+  // работает как реальный скан (поиск + панель быстрого +/- под карточку).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const code = p.get("barcode");
+    if (code) {
+      setSearch(code);
+      setDebouncedSearch(code);
+      setScannedCode(code);
+      return;
+    }
+    const q = p.get("search");
+    if (q) {
+      setSearch(q);
+      setDebouncedSearch(q);
+    }
+  }, []);
+
   const handleBarcodeScan = (value: string) => {
     clearTimeout(searchTimerRef.current);
     setSearch(value);

@@ -18,8 +18,11 @@ import {
   Layers,
   ArrowRight,
   BarChart3,
+  Search,
 } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import { Input } from "@/components/ui/input";
+import { BarcodeScanButton } from "@/components/BarcodeScanButton";
 import { formatDistanceToNow } from "date-fns";
 import { ru as ruLocale, enUS } from "date-fns/locale";
 import {
@@ -38,6 +41,10 @@ import i18n from "@/i18n";
 export default function DashboardPage() {
   const { t } = useTranslation();
   const dateLocale = i18n.language?.startsWith("ru") ? ruLocale : enUS;
+  // Поиск и скан доступны прямо с главного экрана: они ведут на список
+  // товаров через deep-link-параметры (?search= / ?barcode=), которые
+  // страница склада подхватывает при монтировании.
+  const [, navigate] = useLocation();
 
   const { data: stats, isLoading: statsLoading } = useGetDashboardStats({
     query: { queryKey: getGetDashboardStatsQueryKey() },
@@ -77,6 +84,39 @@ export default function DashboardPage() {
                   </div>
                 </Link>
               </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <form
+                className="relative flex-1"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const q = String(
+                    new FormData(e.currentTarget).get("q") ?? "",
+                  ).trim();
+                  navigate(
+                    q
+                      ? `/inventory?search=${encodeURIComponent(q)}`
+                      : "/inventory",
+                  );
+                }}
+                data-testid="dashboard-search-form"
+                role="search"
+              >
+                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  name="q"
+                  placeholder={t("inventory.searchPlaceholder")}
+                  aria-label={t("inventory.searchPlaceholder")}
+                  className="h-11 bg-card pl-9"
+                  data-testid="dashboard-search"
+                />
+              </form>
+              <BarcodeScanButton
+                onScan={(code) =>
+                  navigate(`/inventory?barcode=${encodeURIComponent(code)}`)
+                }
+              />
             </div>
 
             {statsLoading ? (
