@@ -322,26 +322,32 @@ router.post(
     const priceHit = outcome.results.find(
       (r) => r.price != null && r.price > 0,
     );
-    // Для дополнения карточки берём результат с ценой, а если цены нет —
-    // первый результат: фото/ссылка могут быть и там, где источник не отдал цену.
-    const infoHit = priceHit ?? outcome.results[0];
     // Пустые поля карточки дополняем из источника; непустые не трогаем.
+    // Фото и ссылку берём из ПЕРВОГО результата, где они есть: строка,
+    // отдавшая цену, может быть без картинки (у каталогов отложенные фото),
+    // а фото — в другой строке выдачи.
     const filled: string[] = [];
     const enrich: { photoUrl?: string; notes?: string } = {};
-    if (infoHit) {
-      if (!item.photoUrl?.trim() && infoHit.imageUrl) {
+    if (!item.photoUrl?.trim()) {
+      const imageHit = outcome.results.find((r) => r.imageUrl);
+      if (imageHit?.imageUrl) {
         try {
           // В БД не попадают приватные/служебные адреса — тот же SSRF-гард,
           // что и у поиска (инвариант 23); фото отдаётся через photo-прокси.
-          enrich.photoUrl = (await assertPublicHttpUrl(infoHit.imageUrl)).href;
+          enrich.photoUrl = (await assertPublicHttpUrl(imageHit.imageUrl)).href;
           filled.push("photoUrl");
         } catch {
           /* недоступный/приватный URL картинки — пропускаем, не ошибка поиска */
         }
       }
-      if (!item.notes?.trim() && infoHit.url) {
+    }
+    if (!item.notes?.trim()) {
+      const linkHit = priceHit?.url
+        ? priceHit
+        : outcome.results.find((r) => r.url);
+      if (linkHit?.url) {
         try {
-          enrich.notes = (await assertPublicHttpUrl(infoHit.url)).href;
+          enrich.notes = (await assertPublicHttpUrl(linkHit.url)).href;
           filled.push("notes");
         } catch {
           /* то же: ссылку не сохраняем, остальное обновляем */

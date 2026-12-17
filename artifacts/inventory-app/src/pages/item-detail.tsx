@@ -137,15 +137,27 @@ export default function ItemDetailPage() {
   const [qtyText, setQtyText] = useState<string>("0");
   const [photoPreview, setPhotoPreview] = useState<string>("");
   const previewSrc = usePhotoPreview(photoPreview);
-  const initRef = useRef(false);
+  const serverPhotoRef = useRef<string | null>(null);
   const serverQtyRef = useRef<number | null>(null);
 
+  // Синхронизация фото с сервером — по образцу количества: «Обновить из
+  // источника» / «Применить» пишут photoUrl на сервер и инвалидируют кэш,
+  // и поле должно показать новое значение (иначе пустой input при ближайшем
+  // «Сохранить» затрёт заполненную ссылку). Локальное незаписанное значение
+  // пользователя не затирается.
   useEffect(() => {
-    if (item && !initRef.current) {
-      setPhotoPreview(item.photoUrl || "");
-      initRef.current = true;
+    if (!item) return;
+    const p = item.photoUrl ?? "";
+    if (serverPhotoRef.current !== p) {
+      if (
+        serverPhotoRef.current === null ||
+        photoPreview === serverPhotoRef.current
+      ) {
+        setPhotoPreview(p);
+      }
+      serverPhotoRef.current = p;
     }
-  }, [item]);
+  }, [item, photoPreview]);
 
   // Синхронизация количества с сервером: список/другое устройство могли
   // изменить его до открытия карточки. Не затирает значение, которое
@@ -799,6 +811,11 @@ export default function ItemDetailPage() {
                           id="notes"
                           name="notes"
                           defaultValue={item.notes || ""}
+                          // «Обновить из источника» дописывает notes на сервере:
+                          // uncontrolled-поле перечитывается только при смене
+                          // серверного значения (remount по key), локальный
+                          // набор пользователя при этом не теряется.
+                          key={`notes-${item.notes ?? ""}`}
                           className="min-h-[100px] bg-background"
                         />
                       </div>
