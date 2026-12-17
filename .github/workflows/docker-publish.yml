@@ -30,6 +30,12 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
+      # Daily bust of the apt/apk patch-layer cache (see APT_REFRESH in the
+      # Dockerfiles): gha cache otherwise reuses the layer for days and OS
+      # security updates never reach the published images.
+      - name: Compute OS-refresh cache key
+        run: echo "APT_REFRESH=$(date -u +%F)" >> "$GITHUB_ENV"
+
       # Build locally (no push) with the same gha cache scopes as the publish
       # job, so a passed scan means publish reuses warm layers.
       - name: Build API image for scan
@@ -40,6 +46,7 @@ jobs:
           load: true
           push: false
           tags: stockkeeper-api:scan
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
 
@@ -54,6 +61,7 @@ jobs:
           build-args: |
             BASE_PATH=/
             VITE_GOOGLE_CLIENT_ID=${{ env.VITE_GOOGLE_CLIENT_ID }}
+            APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,mode=max,scope=web
 
@@ -125,6 +133,11 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
 
+      # Same UTC-date key as the scan job (same workflow run day) so publish
+      # reuses the patched layers the scan just validated.
+      - name: Compute OS-refresh cache key
+        run: echo "APT_REFRESH=$(date -u +%F)" >> "$GITHUB_ENV"
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:
@@ -149,6 +162,7 @@ jobs:
           push: true
           tags: ${{ steps.api-meta.outputs.tags }}
           labels: ${{ steps.api-meta.outputs.labels }}
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=api
           cache-to: type=gha,mode=max,scope=api
 
@@ -190,6 +204,7 @@ jobs:
           build-args: |
             BASE_PATH=/
             VITE_GOOGLE_CLIENT_ID=${{ env.VITE_GOOGLE_CLIENT_ID }}
+            APT_REFRESH=${{ env.APT_REFRESH }}
           tags: ${{ steps.web-meta.outputs.tags }}
           labels: ${{ steps.web-meta.outputs.labels }}
           cache-from: type=gha,scope=web

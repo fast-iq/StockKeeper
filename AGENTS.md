@@ -158,6 +158,21 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### gha-кэш сборки прятал OS-обновления: Trivy снова ловил HIGH в api-образе (17.12.2026)
+
+- **Симптом**: CI на `a8af057` — Trivy «Scan API image» падает с
+  shadow-utils CVE-2026-150246 (HIGH, LPE), publish skipped. Фикс-версия
+  `login 1:4.13.1+dfsg1-0+deb12u1` **уже лежит в bookworm** — `apt-get upgrade`
+  в Dockerfile.api есть, но не перезапускался: BuildKit keys = инструкция +
+  родительский слой, базовый digest `node:24-bookworm-slim` не менялся с 11.12,
+  и gha-cache scope=api отдавал старый apt-слой.
+- **Фикс**: дневной cache-buster `ARG APT_REFRESH` (Dockerfile.api/web перед
+  apt/apk-слоем), CI передаёт `APT_REFRESH=$(date -u +%F)` в build-args api+web
+  (scan- и publish-джобы, один UTC-день = тёплые слои переиспользуются).
+  **Правило**: любые OS-патчи в образах должны иметь механизм инвалидации
+  кэша; «apt upgrade есть в Dockerfile» ≠ свежие пакеты в собранном образе.
+- **Проверки**: CI-прогон на этом же коммите (publish = success, scan green).
+
 ### Фото/ссылка из источника не попадали в форму карточки (11.12.2026)
 
 - **Симптом**: «Ссылка на Фото (URL) при обновлении из источника не обновляется,

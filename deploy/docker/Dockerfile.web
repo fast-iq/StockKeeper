@@ -34,6 +34,9 @@ FROM caddy:2-alpine AS runtime
 COPY --from=caddybuild /out/caddy /usr/bin/caddy
 
 # Alpine package fixes (Trivy HIGH gate) for the slim base.
+# APT_REFRESH (UTC date passed by CI) busts the gha build cache daily so apk
+# security updates actually reach the image (see Dockerfile.api note).
+ARG APT_REFRESH=latest
 RUN apk update && apk upgrade --no-cache
 
 COPY deploy/docker/Caddyfile /etc/caddy/Caddyfile
