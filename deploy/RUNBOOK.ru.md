@@ -133,6 +133,21 @@ docker compose --env-file /etc/stockkeeper/stockkeeper.env \
 
 Статус и логи — те же пути с `ps` и `logs -f api`.
 
+**Состояние пула прокси (сколько живых)** — порт гейтвея наружу не публикуется,
+поэтому статус читается изнутри контейнера. Один скрипт:
+
+```sh
+cd /opt/stockkeeper && bash deploy/proxy-status.sh          # сводка по-русски
+cd /opt/stockkeeper && bash deploy/proxy-status.sh --json   # сырой JSON
+cd /opt/stockkeeper && bash deploy/proxy-status.sh --watch  # обновлять каждые 10 с
+```
+
+Вывод: живые/всего в пуле, топ прокси (score/латентность/ok), счётчики запросов
+(через пул ok/fail, напрямую, отклонено) и последний цикл пробы. Ориентир:
+`live < 3` — узкий пул, часть запросов к krepika упадёт (502 от гейтвея);
+`live = 0` — почти все запросы источников дадут 502 мгновенно. Эквивалент
+вручную: `docker compose … exec proxy-gateway node -e "fetch('http://127.0.0.1:8080/status').then(r=>r.text()).then(console.log)"`.
+
 **Резервные копии (настроено 06.10.2026):**
 
 - Скрипт `/usr/local/sbin/stockkeeper-backup.sh`: `pg_dump -Fc` в
