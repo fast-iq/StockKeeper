@@ -102,6 +102,7 @@
     "title": "Склад",
     "addItem": "Добавить",
     "searchPlaceholder": "Поиск по названию, артикулу, штрихкоду...",
+    "backToList": "Назад к списку",
     "filter": "Фильтр",
     "allItems": "Все товары",
     "categories": "Категории",

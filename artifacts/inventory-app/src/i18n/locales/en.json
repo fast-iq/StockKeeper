@@ -102,6 +102,7 @@
     "title": "Inventory",
     "addItem": "Add Item",
     "searchPlaceholder": "Search by name, SKU, barcode...",
+    "backToList": "Back to list",
     "filter": "Filter",
     "allItems": "All Items",
     "categories": "Categories",

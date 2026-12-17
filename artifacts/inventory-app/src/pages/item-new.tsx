@@ -101,6 +101,12 @@ function NewItemForm({
 }) {
   const { t } = useTranslation();
   const [, setLocation] = useLocation();
+  // Возврат назад = история, а не push на /inventory: так список возвращается
+  // с той же группой (фильтры хранятся в URL списка).
+  const goBack = () => {
+    if (window.history.length > 1) window.history.back();
+    else setLocation("/inventory");
+  };
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const createItem = useCreateItem();
@@ -274,7 +280,9 @@ function NewItemForm({
               ? `Создан «${item.name}»`
               : t("itemNew.successAdded"),
           });
-          setLocation(`/items/${item.id}`);
+          // replace: форма не остаётся в истории — «назад» из карточки
+          // ведёт на список (с его группой), а не на форму создания.
+          setLocation(`/items/${item.id}`, { replace: true });
         },
         onError: (err) => {
           toast({
@@ -306,11 +314,15 @@ function NewItemForm({
     <div className="flex-1 overflow-y-auto">
       <div className="border-b border-border bg-card sticky top-0 z-10 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Link href="/inventory">
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <ArrowLeft className="w-4 h-4" />
-            </Button>
-          </Link>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={t("inventory.backToList")}
+            onClick={goBack}
+          >
+            <ArrowLeft className="w-4 h-4" />
+          </Button>
           <h1 className="text-xl font-bold tracking-tight flex items-center gap-2">
             {isCopy ? (
               <Copy className="w-5 h-5 text-primary" />
@@ -611,11 +623,14 @@ function NewItemForm({
           </div>
 
           <div className="flex justify-end gap-4 pt-4 pb-12">
-            <Link href="/inventory">
-              <Button type="button" variant="outline" className="w-32">
-                {t("itemNew.cancel")}
-              </Button>
-            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-32"
+              onClick={goBack}
+            >
+              {t("itemNew.cancel")}
+            </Button>
             <Button
               type="submit"
               className="w-40 font-bold"

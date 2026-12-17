@@ -133,6 +133,10 @@ export default function InventoryPage() {
   // работает как реальный скан (поиск + панель быстрого +/- под карточку).
   useEffect(() => {
     const p = new URLSearchParams(window.location.search);
+    const loc = Number(p.get("locationId"));
+    if (Number.isInteger(loc) && loc > 0) setSelectedLocationId(loc);
+    const cat = Number(p.get("categoryId"));
+    if (Number.isInteger(cat) && cat > 0) setSelectedCategoryId(cat);
     const code = p.get("barcode");
     if (code) {
       setSearch(code);
@@ -146,6 +150,26 @@ export default function InventoryPage() {
       setDebouncedSearch(q);
     }
   }, []);
+
+  // Фильтры живут в URL: «назад» из карточки (history.back), перезагрузка
+  // страницы или ссылка возвращают ровно ту группу, на которой был пользователь,
+  // а не полный список. replaceState — без лишних записей в истории.
+  useEffect(() => {
+    const p = new URLSearchParams();
+    if (selectedLocationId != null)
+      p.set("locationId", String(selectedLocationId));
+    if (selectedCategoryId != null)
+      p.set("categoryId", String(selectedCategoryId));
+    if (debouncedSearch) p.set("search", debouncedSearch);
+    if (scannedCode) p.set("barcode", scannedCode);
+    const qs = p.toString();
+    const url = qs
+      ? `${window.location.pathname}?${qs}`
+      : window.location.pathname;
+    if (url !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }, [selectedLocationId, selectedCategoryId, debouncedSearch, scannedCode]);
 
   const handleBarcodeScan = (value: string) => {
     clearTimeout(searchTimerRef.current);

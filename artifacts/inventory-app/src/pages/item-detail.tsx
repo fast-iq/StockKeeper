@@ -104,6 +104,12 @@ export default function ItemDetailPage() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [, navigate] = useLocation();
+  // «Назад» = реальный возврат по истории: список сохраняет группу (фильтры
+  // в URL), тогда как push на /inventory всегда показывал полный список.
+  const goBack = () => {
+    if (window.history.length > 1) window.history.back();
+    else navigate("/inventory");
+  };
   const dateLocale = i18n.language?.startsWith("ru") ? ruLocale : enUS;
   const units = useUnits();
   const storageLocations = useStorageLocations();
@@ -434,15 +440,15 @@ export default function ItemDetailPage() {
         <div className="flex flex-col h-full bg-muted/10">
           <div className="border-b border-border bg-card sticky top-0 z-10 px-4 md:px-6 py-3 flex items-center justify-between shadow-sm">
             <div className="flex items-center gap-4">
-              <Link href="/inventory">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                </Button>
-              </Link>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                aria-label={t("inventory.backToList")}
+                onClick={goBack}
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
               <div className="flex items-center gap-3">
                 <ItemThumb
                   src={item.photoUrl}
