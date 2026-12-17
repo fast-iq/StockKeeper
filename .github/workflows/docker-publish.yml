@@ -82,6 +82,7 @@ jobs:
           push: false
           load: true
           tags: stockkeeper-proxy-gateway:scan
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=proxy-gateway
           cache-to: type=gha,mode=max,scope=proxy-gateway
 
@@ -192,6 +193,7 @@ jobs:
           push: true
           tags: ${{ steps.gateway-meta.outputs.tags }}
           labels: ${{ steps.gateway-meta.outputs.labels }}
+          build-args: APT_REFRESH=${{ env.APT_REFRESH }}
           cache-from: type=gha,scope=proxy-gateway
           cache-to: type=gha,mode=max,scope=proxy-gateway
 

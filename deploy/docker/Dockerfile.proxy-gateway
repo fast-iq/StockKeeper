@@ -11,6 +11,9 @@ FROM node:24-bookworm-slim AS runtime
 
 # Same hardening as Dockerfile.api: point-release upgrades + remove npm/corepack
 # (bundled node-tar trips the Trivy HIGH gate; the runtime only runs one .mjs).
+# APT_REFRESH (UTC date from CI) busts the gha apt-layer cache daily — see
+# Dockerfile.api for why.
+ARG APT_REFRESH=latest
 RUN apt-get update \
   && apt-get upgrade -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/* \
