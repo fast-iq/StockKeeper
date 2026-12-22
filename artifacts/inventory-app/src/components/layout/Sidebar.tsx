@@ -14,7 +14,12 @@ import {
   Ruler,
   Menu,
 } from "lucide-react";
-import { useLogout, useGetMe } from "@workspace/api-client-react";
+import {
+  useLogout,
+  useGetMe,
+  useListShoppingList,
+  getListShoppingListQueryKey,
+} from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
@@ -34,6 +39,11 @@ export function Sidebar() {
   const logout = useLogout();
   const { data: user } = useGetMe();
   const { t } = useTranslation();
+  // Значок «корзины»: сколько позиций куплено ещё не отмечено.
+  const { data: cartEntries = [] } = useListShoppingList({
+    query: { queryKey: getListShoppingListQueryKey() },
+  });
+  const cartCount = cartEntries.filter((e) => !e.checked).length;
 
   // Sync language from user preferences once available
   useEffect(() => {
@@ -98,6 +108,11 @@ export function Sidebar() {
                     )}
                   />
                   {item.label}
+                  {item.href === "/shopping-list" && cartCount > 0 && (
+                    <span className="ml-auto min-w-5 rounded-full bg-primary px-1.5 text-center text-[10px] font-bold leading-5 text-primary-foreground">
+                      {cartCount}
+                    </span>
+                  )}
                 </div>
               </Link>
             );
@@ -300,9 +315,16 @@ export function Sidebar() {
                     isActive ? "text-primary" : "text-muted-foreground",
                   )}
                 >
-                  <item.icon
-                    className={cn("h-4 w-4", isActive && "fill-primary/10")}
-                  />
+                  <span className="relative">
+                    <item.icon
+                      className={cn("h-4 w-4", isActive && "fill-primary/10")}
+                    />
+                    {item.href === "/shopping-list" && cartCount > 0 && (
+                      <span className="absolute -right-2 -top-1.5 min-w-[14px] rounded-full bg-primary px-1 text-center text-[9px] font-bold leading-[14px] text-primary-foreground">
+                        {cartCount}
+                      </span>
+                    )}
+                  </span>
                   <span className="max-w-full truncate">{item.label}</span>
                 </div>
               </Link>

@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { BarcodeScanButton } from "@/components/BarcodeScanButton";
 import { ItemThumb } from "@/components/ItemThumb";
 import { RatingStars } from "@/components/RatingWidget";
+import { AddToCartButton } from "@/components/AddToCartButton";
 import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,6 +57,18 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+function findCategoryName(
+  nodes: CategoryNode[] | undefined,
+  id: number,
+): string | undefined {
+  for (const n of nodes ?? []) {
+    if (n.id === id) return n.name;
+    const child = findCategoryName(n.children, id);
+    if (child) return child;
+  }
+  return undefined;
+}
 
 type StorageLocation = {
   id: number;
@@ -262,8 +275,11 @@ export default function InventoryPage() {
                   level={0}
                   selectedId={selectedCategoryId}
                   onSelect={(id) => {
-                    setSelectedCategoryId(id);
-                    setSelectedLocationId(undefined);
+                    // Комбо-фильтр: категория НЕ сбрасывает выбранное место —
+                    // можно смотреть «болты в гараже» одновременно.
+                    setSelectedCategoryId((prev) =>
+                      prev === id ? undefined : id,
+                    );
                   }}
                 />
               ))}
@@ -301,8 +317,9 @@ export default function InventoryPage() {
                       : "text-muted-foreground",
                   )}
                   onClick={() => {
-                    setSelectedLocationId(loc.id);
-                    setSelectedCategoryId(undefined);
+                    setSelectedLocationId((prev) =>
+                      prev === loc.id ? undefined : loc.id,
+                    );
                   }}
                 >
                   <span className="truncate">{loc.name}</span>
@@ -320,19 +337,6 @@ export default function InventoryPage() {
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <h1 className="text-xl font-bold tracking-tight sm:text-2xl">
                   {t("inventory.title")}
-                  {selectedLocationId &&
-                    storageLocations.find(
-                      (l) => l.id === selectedLocationId,
-                    ) && (
-                      <span className="ml-2 text-base font-normal text-muted-foreground">
-                        ·{" "}
-                        {
-                          storageLocations.find(
-                            (l) => l.id === selectedLocationId,
-                          )?.name
-                        }
-                      </span>
-                    )}
                 </h1>
                 <Link href="/items/new">
                   <Button className="w-full sm:w-auto">
@@ -340,6 +344,51 @@ export default function InventoryPage() {
                   </Button>
                 </Link>
               </div>
+              {/* Комбо-фильтр: категория и место живут одновременно,
+                  снимаются независимо друг от друга. */}
+              {(selectedCategoryId != null || selectedLocationId != null) && (
+                <div
+                  className="-mt-1 flex flex-wrap items-center gap-2"
+                  data-testid="filter-chips"
+                >
+                  {selectedCategoryId != null && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1.5 rounded-full px-3 text-xs font-normal"
+                      onClick={() => setSelectedCategoryId(undefined)}
+                    >
+                      <FolderTree className="h-3 w-3" />
+                      {findCategoryName(categories, selectedCategoryId) ??
+                        `#${selectedCategoryId}`}
+                      <X className="h-3 w-3 opacity-60" />
+                    </Button>
+                  )}
+                  {selectedLocationId != null && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1.5 rounded-full px-3 text-xs font-normal"
+                      onClick={() => setSelectedLocationId(undefined)}
+                    >
+                      <MapPin className="h-3 w-3" />
+                      {storageLocations.find((l) => l.id === selectedLocationId)
+                        ?.name ?? `#${selectedLocationId}`}
+                      <X className="h-3 w-3 opacity-60" />
+                    </Button>
+                  )}
+                  <button
+                    type="button"
+                    className="text-xs text-muted-foreground underline-offset-2 hover:underline"
+                    onClick={() => {
+                      setSelectedCategoryId(undefined);
+                      setSelectedLocationId(undefined);
+                    }}
+                  >
+                    {t("inventory.resetFilters")}
+                  </button>
+                </div>
+              )}
               <div className="flex flex-wrap items-center gap-2">
                 {/* На мобильной ширине поиск — отдельная полноширинная строка:
                     в ряду с кнопками сканера/архива/фильтра он сжимался до
@@ -409,8 +458,9 @@ export default function InventoryPage() {
                     value={selectedLocationId ?? ""}
                     onChange={(e) => {
                       const v = e.target.value;
+                      // Место в audit-баре не сбрасывает категорию: чек-лист
+                      // полки можно сузить категорией (комбо-фильтр).
                       setSelectedLocationId(v ? Number(v) : undefined);
-                      setSelectedCategoryId(undefined);
                     }}
                     aria-label={t("audit.selectLocation")}
                   >
@@ -588,8 +638,9 @@ export default function InventoryPage() {
                     level={0}
                     selectedId={selectedCategoryId}
                     onSelect={(id) => {
-                      setSelectedCategoryId(id);
-                      setSelectedLocationId(undefined);
+                      setSelectedCategoryId((prev) =>
+                        prev === id ? undefined : id,
+                      );
                       setFiltersOpen(false);
                     }}
                   />
@@ -611,8 +662,9 @@ export default function InventoryPage() {
                         : "text-muted-foreground hover:bg-muted/60",
                     )}
                     onClick={() => {
-                      setSelectedLocationId(loc.id);
-                      setSelectedCategoryId(undefined);
+                      setSelectedLocationId((prev) =>
+                        prev === loc.id ? undefined : loc.id,
+                      );
                       setFiltersOpen(false);
                     }}
                   >
@@ -849,35 +901,41 @@ function ItemRow({ item }: { item: Item }) {
         {locationDisplay || "-"}
       </td>
       <td className="px-4 py-3 text-right">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 opacity-0 group-hover:opacity-100"
-            >
-              <MoreVertical className="w-4 h-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <Link href={`/items/${item.id}`}>
-              <DropdownMenuItem>
-                <Edit className="w-4 h-4 mr-2" /> {t("inventory.editDetails")}
+        <div className="flex items-center justify-end gap-1">
+          <AddToCartButton
+            item={item}
+            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 opacity-0 group-hover:opacity-100"
+              >
+                <MoreVertical className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <Link href={`/items/${item.id}`}>
+                <DropdownMenuItem>
+                  <Edit className="w-4 h-4 mr-2" /> {t("inventory.editDetails")}
+                </DropdownMenuItem>
+              </Link>
+              <DropdownMenuItem
+                onClick={() => navigate(`/items/new?copyFrom=${item.id}`)}
+              >
+                <Copy className="w-4 h-4 mr-2" /> Дублировать
               </DropdownMenuItem>
-            </Link>
-            <DropdownMenuItem
-              onClick={() => navigate(`/items/new?copyFrom=${item.id}`)}
-            >
-              <Copy className="w-4 h-4 mr-2" /> Дублировать
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              className="text-destructive focus:text-destructive"
-              onClick={handleDelete}
-            >
-              <Trash2 className="w-4 h-4 mr-2" /> {t("inventory.deleteItem")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuItem
+                className="text-destructive focus:text-destructive"
+                onClick={handleDelete}
+              >
+                <Trash2 className="w-4 h-4 mr-2" /> {t("inventory.deleteItem")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </td>
     </tr>
   );
@@ -963,6 +1021,7 @@ function MobileItemCard({ item }: { item: Item }) {
             </div>
           )}
         </div>
+        <AddToCartButton item={item} className="h-9 w-9" />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="h-9 w-9 shrink-0">
