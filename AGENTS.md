@@ -176,7 +176,9 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   из `inventory-app` и `mockup-sandbox` как мёртвая зависимость, а не мигрирован.
 - **Проверки**: typecheck 0, eslint 0/0, build OK, test:unit 12/12, format ✓.
   Из остальных мажоров `outdated` остался только `typescript 7` (заблокирован
-  typescript-eslint).
+  typescript-eslint). Тем же порядком `mockup-sandbox` синхронизирован на
+  day-picker 10/recharts 3 (его копии ui-кита перезаписаны исправленными
+  файлами inventory) и nodemailer 10.6.11; `pnpm outdated -r` = только typescript.
 
 ### Capacitor 8 → 9 (23.12.2026)
 
