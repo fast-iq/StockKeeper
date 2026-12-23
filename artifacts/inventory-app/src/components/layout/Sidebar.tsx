@@ -109,7 +109,10 @@ export function Sidebar() {
                   />
                   {item.label}
                   {item.href === "/shopping-list" && cartCount > 0 && (
-                    <span className="ml-auto min-w-5 rounded-full bg-primary px-1.5 text-center text-[10px] font-bold leading-5 text-primary-foreground">
+                    <span
+                      aria-hidden="true"
+                      className="ml-auto min-w-5 rounded-full bg-primary px-1.5 text-center text-[10px] font-bold leading-5 text-primary-foreground"
+                    >
                       {cartCount}
                     </span>
                   )}
@@ -320,7 +323,10 @@ export function Sidebar() {
                       className={cn("h-4 w-4", isActive && "fill-primary/10")}
                     />
                     {item.href === "/shopping-list" && cartCount > 0 && (
-                      <span className="absolute -right-2 -top-1.5 min-w-[14px] rounded-full bg-primary px-1 text-center text-[9px] font-bold leading-[14px] text-primary-foreground">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -right-2 -top-1.5 min-w-[14px] rounded-full bg-primary px-1 text-center text-[9px] font-bold leading-[14px] text-primary-foreground"
+                      >
                         {cartCount}
                       </span>
                     )}
