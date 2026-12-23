@@ -160,6 +160,31 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### FE-юниты: vitest + testing-library, первая партия (23.12.2026)
+
+- **Запрос** (TECH_SPEC §11.2): компонентных тестов не было. Инфраструктура:
+  devDeps `vitest jsdom @testing-library/react @testing-library/dom
+@testing-library/user-event` в `@workspace/inventory-app`, **`vitest.config.ts`
+  отдельный** (не тянет replit/tailwind-плагины; alias `@` → src), скрипт
+  `test:unit`, шаг CI в job Test. Тесты в `src/**/*.test.{ts,tsx}` попадают
+  в `tsc --noEmit` typecheck (tsconfig их не исключает) — типы тестов тоже гейт.
+- **Партия**: `src/lib/filter-url.ts` — посев/сериализация фильтров списка
+  **вынесены из inventory.tsx в чистые функции** (поведение 1:1, страница ходит
+  только через них) + `filter-url.test.ts` (barcode приоритетнее search и
+  сеется в него же, невалидные id игнорируются, стабильный порядок ключей —
+  эффект replaceState сравнивает URL строкой); `AddToCartButton.test.tsx` —
+  POST с минимальным телом, PATCH +1 при позиции в корзине (без дубля POST),
+  купленная (checked) позиция не считается; mock = `vi.stubGlobal("fetch")`
+  (orval-клиент ходит через глобальный fetch, baseUrl по умолчанию нет).
+- **Питфоллы**: значок количества внутри кнопки — часть доступного имени
+  (матчить `/^inventory.inCart/`); клик сразу после render — гонка с GET
+  корзины (ждать смены имени кнопки, иначе POST-ветка); `t` мокается
+  `vi.mock("react-i18next")` → имена = ключи.
+- **Формы количеств и deep-link сценарии страницы** остаются под browser-тестами
+  (components не экспортируются из страницы — не ломать).
+- **Проверки**: `test:unit` 11/11, eslint/tsc чисто, browser-регрессии затронутого
+  не задевали (inventory.tsx — рефакторинг без смены поведения).
+
 ### 2FA TOTP: браузерная регрессия (23.12.2026)
 
 - **Запрос** (TECH_SPEC §11.5): поток 2FA был сервер+UI, регрессии не было.

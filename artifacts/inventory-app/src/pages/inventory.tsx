@@ -1,4 +1,5 @@
 import { formatPrice } from "@/lib/price";
+import { filtersToQueryString, seedFiltersFromUrl } from "@/lib/filter-url";
 import { useEffect, useRef, useState } from "react";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AppLayout } from "@/components/layout/AppLayout";
@@ -147,38 +148,28 @@ export default function InventoryPage() {
 
   // Deep-link с главного экрана: ?search= фильтрует список, ?barcode=
   // работает как реальный скан (поиск + панель быстрого +/- под карточку).
+  // Посев/сериализация — чистые функции в lib/filter-url.ts (FE-тесты).
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    const loc = Number(p.get("locationId"));
-    if (Number.isInteger(loc) && loc > 0) setSelectedLocationId(loc);
-    const cat = Number(p.get("categoryId"));
-    if (Number.isInteger(cat) && cat > 0) setSelectedCategoryId(cat);
-    const code = p.get("barcode");
-    if (code) {
-      setSearch(code);
-      setDebouncedSearch(code);
-      setScannedCode(code);
-      return;
+    const seed = seedFiltersFromUrl(window.location.search);
+    if (seed.locationId != null) setSelectedLocationId(seed.locationId);
+    if (seed.categoryId != null) setSelectedCategoryId(seed.categoryId);
+    if (seed.search) {
+      setSearch(seed.search);
+      setDebouncedSearch(seed.search);
     }
-    const q = p.get("search");
-    if (q) {
-      setSearch(q);
-      setDebouncedSearch(q);
-    }
+    if (seed.barcode) setScannedCode(seed.barcode);
   }, []);
 
   // Фильтры живут в URL: «назад» из карточки (history.back), перезагрузка
   // страницы или ссылка возвращают ровно ту группу, на которой был пользователь,
   // а не полный список. replaceState — без лишних записей в истории.
   useEffect(() => {
-    const p = new URLSearchParams();
-    if (selectedLocationId != null)
-      p.set("locationId", String(selectedLocationId));
-    if (selectedCategoryId != null)
-      p.set("categoryId", String(selectedCategoryId));
-    if (debouncedSearch) p.set("search", debouncedSearch);
-    if (scannedCode) p.set("barcode", scannedCode);
-    const qs = p.toString();
+    const qs = filtersToQueryString({
+      locationId: selectedLocationId,
+      categoryId: selectedCategoryId,
+      search: debouncedSearch,
+      barcode: scannedCode,
+    });
     const url = qs
       ? `${window.location.pathname}?${qs}`
       : window.location.pathname;
