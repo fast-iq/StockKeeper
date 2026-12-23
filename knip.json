@@ -2,11 +2,12 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "exclude": ["dependencies", "devDependencies", "catalog"],
   "ignore": [
-    "artifacts/mockup-sandbox/src/.generated/**",
     "lib/api-zod/**",
     "artifacts/*/public/**",
     "artifacts/*/src/components/ui/**",
-    "artifacts/*/src/hooks/use-mobile.tsx"
+    "artifacts/*/src/hooks/use-mobile.tsx",
+    "artifacts/mockup-sandbox/src/hooks/use-toast.ts",
+    "artifacts/mockup-sandbox/src/lib/utils.ts"
   ],
   "ignoreExportsUsedInFile": true
 }

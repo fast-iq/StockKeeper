@@ -177,6 +177,9 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   соединения нет), отчёт «unused catalog» (тип `catalog` в exclude; unknown peer/optional
   убраны), и шадсен-реальность: `components/ui/**` — библиотека компонентов «по требованию»,
   `public/**` — рантайм-ассеты (sw.js), `lib/api-zod/**` — генерируемый код: всё в `ignore`.
+  Финальный шаг: mockup-sandbox `use-toast.ts`/`lib/utils.ts` живы, но только ВНУТРИ
+  игнорируемого ui-кита (toaster/утили) — добавлены в ignore; `.generated/**` из ignore
+  убран по hint'у knip («no issues»).
   Локально knip НЕ запустить (oxc-parser SIGILL на CPU без AVX2 — см. комментарий в
   ci.yml), проверка конфига — CI-джобой knip (continue-on-error остался).
 - **Проверки**: `pnpm audit` 0/0, полный гейт GATE-OK (format ✓, lint 0/0, typecheck ✓,
