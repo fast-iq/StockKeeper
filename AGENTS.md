@@ -160,6 +160,23 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Зависимости: все patch/minor + @types/node 26 (23.12.2026, вечер)
+
+- `pnpm outdated -r` показал 62 отставания (11 мажоров / 19 минор / 32 патча,
+  pinned-версии). Пакетно поднято 51 имя до latest в пределах мажора
+  (radix-кит, eslint 10.17, knip 6.57, prettier 3.10.3, orval 8.55,
+  playwright 1.66.2, vite 8.4.5, tanstack 5.108.10, i18next 27.2.16 и т.д.) +
+  каталожный `@types/node` ^26.6.12. Гейт полный: format/lint 0/0/typecheck/
+  test (8 наборов)/test:unit 12/build/audit 0 + браузерные test:audit 7,
+  test:plan, test:totp, test:barcode.
+- **Оставшиеся мажоры и блокеры**: `typescript 7` — БЛОКИРОВАН (у
+  typescript-eslint до сих пор нет v9, peer `>=4.8.4 <6.1.0`); Capacitor 8→9 —
+  блокер СНЯТ (у @capacitor-mlkit/barcode-scanning вышел 9.0.0 с peer core>=9;
+  нужны core/cli/android/browser + пересборка APK в CI); recharts 3,
+  framer-motion 15, react-day-picker 10 — реальные миграции UI
+  (dashboard/ItemPrices/chart.tsx, calendar.tsx), делать по одному с прогоном;
+  @replit/connectors-sdk 0.7→0.9 — единственное место services/email.ts.
+
 ### FE-юниты: vitest + testing-library, первая партия (23.12.2026)
 
 - **Запрос** (TECH_SPEC §11.2): компонентных тестов не было. Инфраструктура:
