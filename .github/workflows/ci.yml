@@ -107,13 +107,28 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Restore backups through API against isolated test schema
-        run: pnpm test:integration
+        run: pnpm exec c8 --temp-directory=$GITHUB_WORKSPACE/.coverage/v8 --clean=false pnpm test:integration
+      - name: Unit suites into coverage pool
+        run: pnpm exec c8 --temp-directory=$GITHUB_WORKSPACE/.coverage/v8 --clean=false pnpm test
       - name: Install browser for confirmation regression
         run: pnpm --filter @workspace/inventory-app exec playwright install --with-deps chromium
       - name: Confirm imports in browser against isolated test schema
-        run: pnpm test:browser
+        run: pnpm exec c8 --temp-directory=$GITHUB_WORKSPACE/.coverage/v8 --clean=false pnpm test:browser
       - name: Shelf-mode and dashboard-search regressions (browser)
-        run: pnpm --filter @workspace/inventory-app run test:audit
+        run: pnpm exec c8 --temp-directory=$GITHUB_WORKSPACE/.coverage/v8 --clean=false pnpm --filter @workspace/inventory-app run test:audit
+      # Report-only: server-side API coverage measured through the whole stack
+      # (esbuild bundle + linked source maps map back to src/*.ts). Thresholds
+      # can be added later via c8 --check-coverage once a baseline is agreed.
+      - name: API coverage report
+        if: always()
+        run: pnpm run coverage:report
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: api-coverage-report
+          path: .coverage/report
+          retention-days: 14
 
   build:
     name: Build

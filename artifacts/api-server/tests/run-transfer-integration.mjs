@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { testDatabaseUrl } from "./helpers/transfer-test-database.mjs";
 
@@ -25,8 +26,16 @@ for (const key of [
   "SystemRoot",
   "TEMP",
   "TMP",
+  "NODE_V8_COVERAGE",
 ])
   if (process.env[key]) env[key] = process.env[key];
+// Under `c8 node tests/run-transfer-integration.mjs` keep the harness runtime
+// bundle + source map (see run-data-exchange.mjs for the same mechanism).
+if (env.NODE_V8_COVERAGE) {
+  const coverageDir = fileURLToPath(new URL("./.coverage", import.meta.url));
+  mkdirSync(coverageDir, { recursive: true });
+  env.STOCKKEEPER_COVERAGE_DIR = coverageDir;
+}
 const result = spawnSync(
   process.execPath,
   [

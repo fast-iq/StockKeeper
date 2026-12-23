@@ -38,8 +38,15 @@ export async function transferHarness() {
   const schemaName = `transfer_test_${randomUUID().replaceAll("-", "")}`;
   const { Pool } = dbRequire("pg");
   const admin = new Pool({ connectionString: url.href });
+  // The runtime bundle (and its source map) lives in a temp dir by default.
+  // Under coverage runs (run-data-exchange.mjs sets STOCKKEEPER_COVERAGE_DIR
+  // from NODE_V8_COVERAGE) it must survive close() so c8 can resolve the
+  // bundle's source maps to original TypeScript files at report time.
+  const keepRuntime = Boolean(process.env.STOCKKEEPER_COVERAGE_DIR);
   const directory = await mkdtemp(
-    fileURLToPath(new URL("../../.transfer-integration-", import.meta.url)),
+    keepRuntime
+      ? `${process.env.STOCKKEEPER_COVERAGE_DIR}/runtime-`
+      : fileURLToPath(new URL("../../.transfer-integration-", import.meta.url)),
   );
   let runtime;
   let server;
@@ -60,7 +67,7 @@ export async function transferHarness() {
           await admin.query(`DROP SCHEMA "${schemaName}" CASCADE`);
       } finally {
         await admin.end();
-        await rm(directory, { recursive: true, force: true });
+        if (!keepRuntime) await rm(directory, { recursive: true, force: true });
       }
     }
   };
@@ -89,6 +96,8 @@ export async function transferHarness() {
       platform: "node",
       bundle: true,
       format: "esm",
+      // Coverage runs map the single-file bundle back to src/*.ts via this map.
+      sourcemap: "linked",
       external: ["pg-native", "pino", "pino-http", "exceljs", "nodemailer"],
       banner: {
         js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);',

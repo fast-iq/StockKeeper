@@ -160,6 +160,34 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Сквозное покрытие сервера c8 + V8 (23.12.2026)
+
+- **Запрос**: «на сколько покрыт код тестами» → метрики не было. Реализован замер
+  серверного кода сквозными прогонами (unit + интеграция + Playwright-E2E) без vitest.
+- **Механика**: харнесс бандлит runtime esbuild'ом с `sourcemap: "linked"`; при
+  `NODE_V8_COVERAGE` (его ставит `c8`) раннеры пробрасывают его сквозь свои env-белые
+  списки и просят харнесс (`STOCKKEEPER_COVERAGE_DIR`) НЕ удалять runtime-каталог —
+  бандль+map должны дожить до `c8 report`, а каталог обязан лежать внутри
+  `artifacts/api-server` (externals резолвятся через родительские node_modules).
+  Скрипты: `pnpm coverage` (unit/integration/collect/audit + report), шаг CI в
+  «Backup restore» (обёртки `pnpm exec c8 … --clean=false` вокруг существующих прогонов,
+  report-only + артефакт `api-coverage-report`).
+- **Питфоллы c8 v12**: 1) exclude/include по умолчанию применяются к URL **скрипта**
+  (бандлю), и `--exclude='**/.coverage/**'` сносит и замапленные исходники — обязателен
+  `--exclude-after-remap`; 2) `--temp-dir` переименован в `--temp-directory`; 3) `c8 <cmd>` всегда печатает отчёт после прогона (--clean=false лишь не чистит temp); 4) vite-дети наследуют NODE_V8_COVERAGE — их FE-модули отсекаются remap-exclude'ами; 5) раннеры харнесса собирают env с нуля (белый список) — новый env-флаг обязан быть
+  добавлен в список, иначе механизм молча не срабатывает.
+- **Baseline (локально, unit+integration+9 E2E)**: все файлы **73.5%** строк
+  (branch 76.2%, funcs 66.7%); services 81.6% (source-search 95.0, price-selection 98.1),
+  routes 53.9% (auth 33.6, units 26.6 — мало E2E-потоков), app.ts 77.4. Порог
+  `--check-coverage` сознательно НЕ включён до согласования baseline.
+- **Файлы**: helpers/transfer-test-database.mjs (sourcemap+keepRuntime),
+  run-data-exchange.mjs и run-transfer-integration.mjs (проброс env), package.json
+  (c8 devDep + coverage-скрипты), .github/workflows/ci.yml (обёртки+report+артефакт),
+  .gitignore/.prettierignore (`**/.coverage/`).
+- **Проверки**: unit 13/13 (1 fail — локальный plpgsql-лимит embedded-PG, в CI зелёный),
+  test:audit 7/7 под c8, отчёт проецируется на TS (пофайловые таблицы), lint/format/typecheck
+  — ниже в гейте.
+
 ### Зависимости: ноль уязвимостей + knip без лжи (23.12.2026)
 
 - **plist HIGH (GHSA-rwwr-mcmf-whxp / CVE-2026-124078)** — сломал шаг Security Audit

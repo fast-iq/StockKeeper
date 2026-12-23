@@ -16,6 +16,7 @@ lib/db/migrations/meta/
 .agents
 .cache
 coverage
+.coverage/
 
 # ZAP scan reports
 results.sarif
@@ -25,3 +26,4 @@ report_md.md
 
 # Capacitor Android project (Java/Gradle/XML + generated assets)
 artifacts/inventory-app/android
+**/.coverage/

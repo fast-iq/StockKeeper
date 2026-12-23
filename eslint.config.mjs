@@ -14,6 +14,7 @@ export default tseslint.config(
       "**/generated/**",
       "**/*.tsbuildinfo",
       "**/coverage/**",
+      "**/.coverage/**",
       "scripts/tsx/**",
       "*.config.js",
       // Capacitor native project (Java/Gradle) + its generated web assets

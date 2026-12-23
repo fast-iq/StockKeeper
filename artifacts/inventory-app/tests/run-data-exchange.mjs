@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { testDatabaseUrl } from "../../api-server/tests/helpers/transfer-test-database.mjs";
 
@@ -27,8 +28,22 @@ for (const key of [
   "TMP",
   "PLAYWRIGHT_BROWSERS_PATH",
   "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH",
+  "NODE_V8_COVERAGE",
 ])
   if (process.env[key]) env[key] = process.env[key];
+
+// Under `c8 node tests/run-data-exchange.mjs …` NODE_V8_COVERAGE is set:
+// tell the transfer harness to keep its runtime bundle + source map there,
+// so c8 can map coverage back to the TypeScript sources when reporting.
+// The dir must live under artifacts/api-server: the bundle keeps externals
+// (pino-http, pg, …) unbundled and resolves them through parent node_modules.
+if (env.NODE_V8_COVERAGE) {
+  const coverageDir = fileURLToPath(
+    new URL("../../api-server/.coverage", import.meta.url),
+  );
+  mkdirSync(coverageDir, { recursive: true });
+  env.STOCKKEEPER_COVERAGE_DIR = coverageDir;
+}
 
 const result = spawnSync(
   process.execPath,
