@@ -79,7 +79,11 @@ test("audit sessions: record checks, finish, history, single-active rule", async
 
     // Завершение: тост со сводкой, активная сессия снята.
     await page.getByRole("button", { name: "Завершить сессию" }).click();
-    await expect(page.getByText("Обход завершён: проверено 2")).toBeVisible();
+    // Тост = заголовок-div + sr-only aria-live span с тем же текстом —
+    // getByText резолвит оба (strict violation), берём первый.
+    await expect(
+      page.getByText("Обход завершён: проверено 2").first(),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Начать сессию" }),
     ).toBeVisible();
