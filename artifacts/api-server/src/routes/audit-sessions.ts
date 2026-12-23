@@ -20,9 +20,9 @@ async function loadSessions(userId: number, activeOnly = false) {
       note: auditSessionsTable.note,
       startedAt: auditSessionsTable.startedAt,
       endedAt: auditSessionsTable.endedAt,
-      checked: sql`count(${auditSessionEntriesTable.id})::int`,
-      found: sql`count(*) filter (where ${auditSessionEntriesTable.result} = 'found')::int`,
-      missing: sql`count(*) filter (where ${auditSessionEntriesTable.result} = 'missing')::int`,
+      checked: sql<number>`count(${auditSessionEntriesTable.id})::int`,
+      found: sql<number>`count(*) filter (where ${auditSessionEntriesTable.result} = 'found')::int`,
+      missing: sql<number>`count(*) filter (where ${auditSessionEntriesTable.result} = 'missing')::int`,
     })
     .from(auditSessionsTable)
     .leftJoin(
@@ -255,6 +255,80 @@ router.get("/audit-sessions", requireAuth, async (req, res) => {
 });
 
 // GET /audit-sessions/:id — сессия и пометки (имена — снимки на момент проверки).
+// Дифф «ожидаемое/найденное» для обхода с привязкой к месту: ожидаемое =
+// текущие неархивные товары места (снимка на момент обхода нет — лёгкий
+// режим), помеченные, но уже не в месте → offSite, не помеченные → unchecked.
+// Для обхода без места диффа нет.
+type DiffEntry = {
+  itemId: number | null;
+  itemName: string;
+  result: "found" | "missing";
+};
+
+async function buildDiff(
+  userId: number,
+  sessionId: number,
+  locationId: number | null,
+) {
+  if (locationId == null) return null;
+  const [expected, entries] = await Promise.all([
+    db
+      .select({ id: itemsTable.id, name: itemsTable.name })
+      .from(itemsTable)
+      .where(
+        and(
+          eq(itemsTable.userId, userId),
+          eq(itemsTable.locationId, locationId),
+          eq(itemsTable.archived, false),
+        ),
+      )
+      .orderBy(itemsTable.name, itemsTable.id),
+    db
+      .select({
+        itemId: auditSessionEntriesTable.itemId,
+        itemName: auditSessionEntriesTable.itemName,
+        result: sql<"found" | "missing">`${auditSessionEntriesTable.result}`,
+      })
+      .from(auditSessionEntriesTable)
+      .where(eq(auditSessionEntriesTable.sessionId, sessionId)),
+  ]);
+  const expectedIds = new Set(expected.map((e) => e.id));
+  const checkedIds = new Set<number>();
+  const unchecked: { id: number; name: string }[] = [];
+  const offSite: DiffEntry[] = [];
+  let foundInPlace = 0;
+  let missing = 0;
+  for (const e of entries) {
+    if (e.result === "missing") missing += 1;
+    if (e.itemId == null) continue;
+    checkedIds.add(e.itemId);
+    if (expectedIds.has(e.itemId)) {
+      if (e.result === "found") foundInPlace += 1;
+    } else {
+      offSite.push({
+        itemId: e.itemId,
+        itemName: e.itemName,
+        result: e.result,
+      });
+    }
+  }
+  for (const it of expected) {
+    if (!checkedIds.has(it.id)) unchecked.push(it);
+  }
+  return {
+    expected: expected.length,
+    foundInPlace,
+    missing,
+    unchecked,
+    offSite,
+  };
+}
+
+function csvEscape(value: string | number | null): string {
+  const s = value == null ? "" : String(value);
+  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
 router.get("/audit-sessions/:id", requireAuth, async (req, res) => {
   const userId = req.session.userId!;
   const id = Number(req.params.id);
@@ -298,7 +372,84 @@ router.get("/audit-sessions/:id", requireAuth, async (req, res) => {
       quantity: e.quantity,
       createdAt: e.createdAt.toISOString(),
     })),
+    diff: await buildDiff(userId, id, summary.locationId),
   });
+});
+
+// GET /audit-sessions/:id/export — CSV-сводка обхода (BOM для Excel) с
+// диффом «ожидаемое/найденное» по месту. Тот же owner-scope, что и :id.
+router.get("/audit-sessions/:id/export", requireAuth, async (req, res) => {
+  const userId = req.session.userId!;
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Invalid session id" });
+    return;
+  }
+  const [summary] = (await loadSessions(userId)).filter((s) => s.id === id);
+  if (!summary) {
+    res.status(404).json({ error: "Session not found" });
+    return;
+  }
+  const entries = await db
+    .select({
+      itemName: auditSessionEntriesTable.itemName,
+      itemId: auditSessionEntriesTable.itemId,
+      result: sql<"found" | "missing">`${auditSessionEntriesTable.result}`,
+      quantity: auditSessionEntriesTable.quantity,
+      createdAt: auditSessionEntriesTable.createdAt,
+    })
+    .from(auditSessionEntriesTable)
+    .where(eq(auditSessionEntriesTable.sessionId, id))
+    .orderBy(auditSessionEntriesTable.createdAt, auditSessionEntriesTable.id);
+  const diff = await buildDiff(userId, id, summary.locationId);
+
+  const lines: string[] = [];
+  const row = (...cells: (string | number | null)[]) =>
+    lines.push(cells.map(csvEscape).join(","));
+  row("Сводка обхода");
+  row("Место", summary.locationName ?? "");
+  row("Заметка", summary.note ?? "");
+  row("Начало", summary.startedAt);
+  row("Конец", summary.endedAt ?? "");
+  row("Проверено", summary.checked);
+  row("Найдено", summary.found);
+  row("Нет на месте", summary.missing);
+  if (diff) {
+    row("Ожидалось по месту", diff.expected);
+    row("Не проверено", diff.unchecked.length);
+    row("Помечено вне места", diff.offSite.length);
+  }
+  lines.push("");
+  row("Товар", "Результат", "Количество", "Отмечено");
+  const resultLabel = (r: "found" | "missing", inPlace: boolean | null) =>
+    r === "found"
+      ? inPlace === false
+        ? "найден (вне места)"
+        : "найден"
+      : inPlace === false
+        ? "нет на месте (вне места)"
+        : "нет на месте";
+  for (const e of entries) {
+    const inPlace =
+      diff && e.itemId != null
+        ? !diff.offSite.some((o) => o.itemId === e.itemId)
+        : null;
+    row(
+      e.itemName,
+      resultLabel(e.result, inPlace),
+      e.quantity,
+      e.createdAt.toISOString(),
+    );
+  }
+  if (diff) {
+    for (const u of diff.unchecked) row(u.name, "не проверено", null, "");
+  }
+  const csv = "\uFEFF" + lines.join("\r\n") + "\r\n";
+  res
+    .status(200)
+    .type("text/csv; charset=utf-8")
+    .set("Content-Disposition", `attachment; filename="audit-${id}.csv"`)
+    .send(csv);
 });
 
 export default router;

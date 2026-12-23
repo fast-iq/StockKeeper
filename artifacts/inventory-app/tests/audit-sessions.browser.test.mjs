@@ -35,6 +35,12 @@ test("audit sessions: record checks, finish, history, single-active rule", async
     { name: "МаслоСессия", quantity: 2, locationId: loc.id },
     201,
   );
+  const itemC = await h.json(
+    account.cookie,
+    "/items",
+    { name: "ФлягаСессия", quantity: 1, locationId: loc.id },
+    201,
+  );
 
   const context = await browser.newContext({
     locale: "ru-RU",
@@ -106,6 +112,41 @@ test("audit sessions: record checks, finish, history, single-active rule", async
       "GET",
     );
     assert.equal(detail.entries.length, 2);
+
+    // Дифф «ожидаемое/найденное»: ФлягаСессия в месте, но не отмечена →
+    // unchecked; CSV-экспорт отдает сводку с этой строкой и BOM для Excel.
+    assert.equal(detail.diff?.unchecked.length, 1);
+    assert.equal(detail.diff?.unchecked[0].name, "ФлягаСессия");
+    assert.equal(detail.diff?.unchecked[0].id, itemC.id);
+    assert.equal(detail.diff?.foundInPlace, 1);
+    await expect(page.getByTestId("audit-diff-unchecked")).toBeVisible();
+    await expect(page.getByTestId("audit-export-csv")).toBeVisible();
+    const csvRes = await fetch(
+      `${origin}/api/audit-sessions/${list[0].id}/export`,
+      { headers: { cookie: account.cookie } },
+    );
+    assert.equal(csvRes.status, 200);
+    assert.match(csvRes.headers.get("content-type") ?? "", /text\/csv/);
+    // fetch().text() срезает BOM при декодировании — проверяем сырые байты.
+    const csvBytes = new Uint8Array(await csvRes.arrayBuffer());
+    const csv = new TextDecoder().decode(csvBytes);
+    assert.deepEqual(
+      [...csvBytes.slice(0, 3)],
+      [0xef, 0xbb, 0xbf],
+      "BOM для Excel",
+    );
+    assert.ok(csv.includes("ФлягаСессия,не проверено"));
+    assert.ok(csv.includes("БолтыСессия,найден,5"));
+    assert.ok(csv.includes("МаслоСессия,нет на месте"));
+    // Чужая сессия недоступна (owner-scope).
+    const other = await h.account();
+    await h.json(
+      other.cookie,
+      `/audit-sessions/${list[0].id}/export`,
+      undefined,
+      404,
+      "GET",
+    );
 
     // Новая сессия: вторая попытка старта — 409; повторная отметка
     // того же товара перезаписывает результат.

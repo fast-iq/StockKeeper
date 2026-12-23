@@ -551,7 +551,9 @@
     "histFound": "нашли",
     "histMissing": "нет на месте",
     "histActive": "идёт сейчас",
-    "doneToast": "Инвентаризация завершена: проверено {{done}}, не найдено {{missing}}"
+    "doneToast": "Инвентаризация завершена: проверено {{done}}, не найдено {{missing}}",
+    "histUnchecked": "не проверено: {{n}} —",
+    "exportCsv": "Экспорт CSV"
   },
   "quickScan": {
     "stock": "Остаток",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { History } from "lucide-react";
+import { Download, History } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,6 +31,17 @@ export type AuditSessionSummary = {
   missing: number;
 };
 export type AuditSessionDetail = AuditSessionSummary & {
+  diff: {
+    expected: number;
+    foundInPlace: number;
+    missing: number;
+    unchecked: { id: number; name: string }[];
+    offSite: {
+      itemId: number | null;
+      itemName: string;
+      result: "found" | "missing";
+    }[];
+  } | null;
   entries: {
     id: number;
     itemId: number | null;
@@ -252,6 +263,31 @@ export function AuditSessionBar({
                   </li>
                 ))}
               </ul>
+              {detail.diff && detail.diff.unchecked.length > 0 && (
+                <div className="mt-2 text-xs text-muted-foreground">
+                  <span
+                    data-testid="audit-diff-unchecked"
+                    className="font-medium"
+                  >
+                    {t("audit.histUnchecked", {
+                      n: detail.diff.unchecked.length,
+                    })}
+                  </span>{" "}
+                  {detail.diff.unchecked.map((u) => u.name).join(", ")}
+                </div>
+              )}
+              <div className="mt-2">
+                <a
+                  href={`${BASE}/api/audit-sessions/${detail.id}/export`}
+                  download
+                  data-testid="audit-export-csv"
+                >
+                  <Button variant="outline" size="sm">
+                    <Download className="w-3.5 h-3.5 mr-1.5" />
+                    {t("audit.exportCsv")}
+                  </Button>
+                </a>
+              </div>
             </div>
           )}
         </DialogContent>

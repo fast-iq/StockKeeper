@@ -551,7 +551,9 @@
     "histFound": "found",
     "histMissing": "missing",
     "histActive": "in progress",
-    "doneToast": "Inventory finished: {{done}} checked, {{missing}} missing"
+    "doneToast": "Inventory finished: {{done}} checked, {{missing}} missing",
+    "histUnchecked": "unchecked: {{n}} —",
+    "exportCsv": "Export CSV"
   },
   "quickScan": {
     "stock": "In stock",
