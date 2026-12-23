@@ -16,10 +16,10 @@
     "test:totp": "node tests/run-data-exchange.mjs totp.browser.test.mjs"
   },
   "devDependencies": {
-    "@capacitor-mlkit/barcode-scanning": "8.2.2",
-    "@capacitor/android": "8.5.2",
-    "@capacitor/cli": "8.5.2",
-    "@capacitor/core": "8.5.2",
+    "@capacitor-mlkit/barcode-scanning": "9.0.0",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/cli": "9.2.0",
+    "@capacitor/core": "9.2.0",
     "@hookform/resolvers": "^7.0.25",
     "@playwright/test": "1.66.1",
     "@radix-ui/react-accordion": "^1.3.6",
@@ -92,7 +92,7 @@
     "zod": "catalog:"
   },
   "dependencies": {
-    "@capacitor/browser": "8.0.5",
+    "@capacitor/browser": "9.0.3",
     "@react-oauth/google": "^0.13.5",
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",

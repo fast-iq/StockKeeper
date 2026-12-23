@@ -160,6 +160,42 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Capacitor 8 → 9 (23.12.2026)
+
+- **Что**: `@capacitor/{core,cli,android}` 9.2.0, `@capacitor/browser` 9.0.3,
+  `@capacitor-mlkit/barcode-scanning` 9.0.0 (блокирующий плагин — 9.0.0 вышел
+  именно сегодня с peer core>=9). TS-код НЕ менялся: `BarcodeScanner.scan/
+isSupported/installGoogleBarcodeScannerModule/addListener` и `Browser.open/
+close` в v9 совместимы — typecheck чист без правок.
+- **Android-тулчейн (обязательный пакет, по образцу StockExchange)**:
+  wrapper Gradle 8.14.3→**9.8.2** (jar обновлён с SX), root classpath
+  AGP 8.13.0→**9.4.1**, google-services 4.4.4→4.5.0; `variables.gradle`:
+  minSdk 24→**26**, compile/targetSdk 36→**37**, androidx подтянуты
+  (activity 1.13.0, appcompat 1.8.0, core 1.19.1, fragment 1.9.1, webkit
+  1.17.1) + **добавлен `androidxWindowVersion = '1.5.1'`** (v9-библиотека
+  ссылается на него без fallback); cordova-android 15.1.0.
+- **AGP 9 обязательные правки**: `getDefaultProguardFile('proguard-android.txt')`
+  запрещён (содержит -dontoptimize) → `proguard-android-optimize.txt`;
+  кордов-модуль вырезан из `settings.gradle` и `app/build.gradle` (cap9 CLI
+  включает его только при cordova-плагинах/forceCordova; наш template-файл
+  `capacitor-cordova-android-plugins/build.gradle` падает на
+  `cdvPluginPostBuildExtras` без определения — в SX тот же модуль не
+  подключён). `flatDir` сокращён до `libs`.
+- **Версия**: versionName 1.4→**1.5**, versionCode 5→6 (правило пользователя:
+  bump на каждый релизный change;UpdateChecker/API-карточка берут её из build.gradle).
+- **Проверки**: `cap sync android` чистый; ЛОКАЛЬНЫЙ `./gradlew assembleRelease`
+  (jdk21 + ~/Android/Sdk, 2m43s) → app-release.apk 11.5 MB, badging:
+  versionCode 6 / versionName 1.5 / min 26 / target 37. Полный гейт — ниже.
+  CI `Android APK` job — финальная сборочная истина (там же rolling-release).
+
+### Тосты в браузерных тестах: только .first() (23.12.2026)
+
+- Radix-тост рендерит текст ДВАЖДЫ: заголовок `div.text-sm` + sr-only
+  `span[role=status]`; playwright ≥1.66 в strict mode резолвит оба узла →
+  `getByText('...').toBeVisible()` = strict violation (упал CI-шаг audit после
+  апдейта playwright; локально проходил по таймингу). Все ассерты по текстам
+  тостов — `.first()` (уже было в plan/totp-тестах; добавлено в audit-sessions).
+
 ### Зависимости: все patch/minor + @types/node 26 (23.12.2026, вечер)
 
 - `pnpm outdated -r` показал 62 отставания (11 мажоров / 19 минор / 32 патча,
@@ -171,11 +207,10 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   test:plan, test:totp, test:barcode.
 - **Оставшиеся мажоры и блокеры**: `typescript 7` — БЛОКИРОВАН (у
   typescript-eslint до сих пор нет v9, peer `>=4.8.4 <6.1.0`); Capacitor 8→9 —
-  блокер СНЯТ (у @capacitor-mlkit/barcode-scanning вышел 9.0.0 с peer core>=9;
-  нужны core/cli/android/browser + пересборка APK в CI); recharts 3,
+  СДЕЛАНО (см. секцию выше, APK 1.5/6); @replit/connectors-sdk 0.7→0.9 —
+  СДЕЛАНО (единственное место services/email.ts); recharts 3,
   framer-motion 15, react-day-picker 10 — реальные миграции UI
-  (dashboard/ItemPrices/chart.tsx, calendar.tsx), делать по одному с прогоном;
-  @replit/connectors-sdk 0.7→0.9 — единственное место services/email.ts.
+  (dashboard/ItemPrices/chart.tsx, calendar.tsx), делать по одному с прогоном.
 
 ### FE-юниты: vitest + testing-library, первая партия (23.12.2026)
 
