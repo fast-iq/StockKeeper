@@ -582,5 +582,17 @@
     "archivedNote": "This item is archived: it does not count in stock or stats.",
     "showArchived": "Show archived",
     "hideArchived": "Hide archived"
+  },
+  "plan": {
+    "title": "Purchase plan",
+    "subtitle": "Forecast for {{horizon}} days",
+    "stockLine": "In stock {{qty}} {{unit}} · target {{target}} · {{location}}",
+    "usageLine": "use ~{{perMonth}}/mo · lasts {{days}} days",
+    "buyAction": "Add to cart (+{{qty}})",
+    "moveAction": "Bring {{qty}} from “{{from}}”",
+    "moveReason": "purchase plan",
+    "moveDone": "“{{name}}”: {{qty}} moved from “{{from}}”",
+    "moveFailed": "Move failed",
+    "noLocation": "No location"
   }
 }

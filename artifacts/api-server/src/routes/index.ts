@@ -13,6 +13,7 @@ import pricesRouter from "./prices";
 import dataSourcesRouter from "./data-sources";
 import itemEventsRouter from "./item-events";
 import auditSessionsRouter from "./audit-sessions";
+import purchasePlanRouter from "./purchase-plan";
 import uploadsRouter from "./uploads";
 import offLookupRouter from "./off-lookup";
 
@@ -32,6 +33,7 @@ router.use(pricesRouter);
 router.use(dataSourcesRouter);
 router.use(itemEventsRouter);
 router.use(auditSessionsRouter);
+router.use(purchasePlanRouter);
 router.use(uploadsRouter);
 router.use(offLookupRouter);
 

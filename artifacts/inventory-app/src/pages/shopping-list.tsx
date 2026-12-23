@@ -11,6 +11,7 @@ import {
   useClearCheckedShoppingList,
 } from "@workspace/api-client-react";
 import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
+import { PurchasePlan } from "@/components/PurchasePlan";
 import { useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
@@ -217,6 +218,9 @@ export default function ShoppingListPage() {
                 </div>
               </div>
             )}
+
+            {/* Purchase plan (auto-suggestions from usage + minQuantity) */}
+            <PurchasePlan />
 
             {/* List */}
             {isLoading ? (

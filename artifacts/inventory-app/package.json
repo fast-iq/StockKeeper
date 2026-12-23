@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:data-exchange": "node tests/run-data-exchange.mjs",
     "test:barcode": "node tests/run-data-exchange.mjs barcode.browser.test.mjs",
-    "test:audit": "node tests/run-data-exchange.mjs audit.browser.test.mjs search-deeplink.browser.test.mjs form-sync.browser.test.mjs navigation-back.browser.test.mjs combo-filter-cart.browser.test.mjs gallery-scan.browser.test.mjs audit-sessions.browser.test.mjs"
+    "test:audit": "node tests/run-data-exchange.mjs audit.browser.test.mjs search-deeplink.browser.test.mjs form-sync.browser.test.mjs navigation-back.browser.test.mjs combo-filter-cart.browser.test.mjs gallery-scan.browser.test.mjs audit-sessions.browser.test.mjs",
+    "test:plan": "node tests/run-data-exchange.mjs purchase-plan.browser.test.mjs"
   },
   "devDependencies": {
     "@capacitor-mlkit/barcode-scanning": "8.2.2",

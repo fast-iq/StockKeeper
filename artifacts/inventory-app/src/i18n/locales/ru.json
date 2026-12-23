@@ -582,5 +582,17 @@
     "archivedNote": "Товар в архиве: он не участвует в остатках и статистике.",
     "showArchived": "Показать архив",
     "hideArchived": "Скрыть архив"
+  },
+  "plan": {
+    "title": "План закупок",
+    "subtitle": "Прогноз на {{horizon}} дн.",
+    "stockLine": "Остаток {{qty}} {{unit}} · порог {{target}} · {{location}}",
+    "usageLine": "расход ~{{perMonth}}/мес · хватит на {{days}} дн.",
+    "buyAction": "В корзину (+{{qty}})",
+    "moveAction": "Привезти {{qty}} из «{{from}}»",
+    "moveReason": "план закупок",
+    "moveDone": "«{{name}}»: {{qty}} перемещено из «{{from}}»",
+    "moveFailed": "Не удалось переместить",
+    "noLocation": "Без места"
   }
 }
