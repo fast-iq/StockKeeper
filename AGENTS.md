@@ -90,9 +90,9 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
     `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`;
     не-/api-404 — свой `text/plain`-хендлер с CSP `default-src 'none'; frame-ancestors 'none'; form-action 'none'`
     (вместо HTML finalhandler express). Не убирать — это закрывает ZAP-алерты 10037/10063/10049/10055.
-**На VPS тот же набор (nosniff/Permissions-Policy, для HTML ещё CSP и Referrer-Policy)
-обязан стоять и в `deploy/docker/Caddyfile`** — статику там раздаёт Caddy, а CI-ZAP
-сканирует только `/api` (регрессия закрыта 23.12.2026, §3).
+    **На VPS тот же набор (nosniff/Permissions-Policy, для HTML ещё CSP и Referrer-Policy)
+    обязан стоять и в `deploy/docker/Caddyfile`** — статику там раздаёт Caddy, а CI-ZAP
+    сканирует только `/api` (регрессия закрыта 23.12.2026, §3).
 17. **Отчёты ZAP не коммитить**: `results.sarif`, `report_html.html`, `report_json.json`, `report_md.md`
     в `.gitignore` и `.prettierignore` (prettier не парсит отчётный html → `format:check` падает exit 2).
     `results.sarif` при этом пустой (`results: []`) — источник истины для алертов = `report_md.md`/`report_json.json`.
