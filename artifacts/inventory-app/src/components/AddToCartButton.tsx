@@ -4,6 +4,7 @@ import {
   useListShoppingList,
   useUpdateShoppingListItem,
   type Item,
+  type ShoppingListItem,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -36,16 +37,40 @@ export function AddToCartButton({
       queryKey: getListShoppingListQueryKey(),
     });
 
+  // Голая invalidate — гонка: повторный клик до рефетча видит пустой кэш
+  // и делает POST-дубль. Патчим кэш сразу из ответа сервера.
+  const patchCache = (fn: (old: ShoppingListItem[]) => ShoppingListItem[]) =>
+    queryClient.setQueryData<ShoppingListItem[]>(
+      getListShoppingListQueryKey(),
+      (old) => fn(old ?? []),
+    );
+
   const handleClick = () => {
     if (entry) {
+      const next = (entry.quantity ?? 1) + 1;
+      const id = entry.id;
       update.mutate(
-        { id: entry.id, data: { quantity: (entry.quantity ?? 1) + 1 } },
-        { onSuccess: invalidate },
+        { id, data: { quantity: next } },
+        {
+          onSuccess: () => {
+            patchCache((old) =>
+              old.map((e) => (e.id === id ? { ...e, quantity: next } : e)),
+            );
+            invalidate();
+          },
+        },
       );
     } else {
       add.mutate(
         { data: { itemId: item.id, name: item.name, quantity: 1 } },
-        { onSuccess: invalidate },
+        {
+          onSuccess: (created) => {
+            patchCache((old) =>
+              old.some((e) => e.id === created.id) ? old : [...old, created],
+            );
+            invalidate();
+          },
+        },
       );
     }
   };

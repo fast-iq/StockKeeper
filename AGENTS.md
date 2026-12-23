@@ -240,6 +240,15 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   мутации (иначе быстрый двойной клик создаёт две позиции — поймано тестом).
   «Привезти N из «Место»» → `POST /items/:id/move`, инвалидация списка, журнала,
   плана и обеих карточек (`movedItemId`/`targetItemId` из ответа).
+- **CI-гонка корзины (23.12, вечер)**: «кнопка disabled» не спасал — второй клик
+  ПОСЛЕ settle POST, но ДО рефетча invalidate видел пустой кэш и делал POST-дубль.
+  Фикс в `AddToCartButton`/`PurchasePlan`: `onSuccess` патчит кэш
+  `getListShoppingListQueryKey` прямо из ответа (POST → +created, PATCH →
+  quantity), `invalidateQueries` добирает остальное. Тот же баг был в тесте:
+  GET сразу после клика читал in-flight PATCH — ждать `expect.poll` до 8.
+  Юнит-регрессия «быстрый повторный клик» (AddToCartButton.test) ловит дубль;
+  мок обязан честно мутировать «серверскую» корзину, иначе рефетч затирает
+  запатченный кэш и тест лжёт.
 - **Регрессия**: `purchase-plan.browser.test.mjs` — отдельный скрипт `test:plan`
   и отдельный шаг CI (в `test:audit` не включать: 300-сек бюджет раннера).
   API-контракт: донор не в плане; move=9/buy=0 при полном покрытии; `min 6−2=4`;

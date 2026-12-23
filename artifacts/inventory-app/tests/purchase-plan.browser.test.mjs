@@ -124,6 +124,21 @@ test("purchase plan: min-quantity and usage deficits, move from surplus, cart ad
       })
       .toBe(4);
     await page.getByTestId(`plan-buy-${gloves.id}`).click();
+    // Ждём коммита PATCH на сервере (мгновенный GET читал бы in-flight).
+    await expect
+      .poll(async () => {
+        const c = await h.json(
+          account.cookie,
+          "/shopping-list",
+          undefined,
+          200,
+          "GET",
+        );
+        const rows = c.filter((e) => e.itemId === gloves.id);
+        assert.equal(rows.length, 1, "повторный клик не создаёт дубль позиции");
+        return rows[0]?.quantity ?? 0;
+      })
+      .toBe(8);
     const cart = await h.json(
       account.cookie,
       "/shopping-list",

@@ -8,6 +8,7 @@ import {
   useAddToShoppingList,
   useListShoppingList,
   useUpdateShoppingListItem,
+  type ShoppingListItem,
 } from "@workspace/api-client-react";
 import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
 import { useToast } from "@/hooks/use-toast";
@@ -95,15 +96,33 @@ export function PurchasePlan() {
     }
   };
 
+  // Инвалидация без патча кэша = гонка: второй клик до рефетча не видит
+  // позицию и делает POST-дубль (поймано CI-регрессией). Кэш правим сразу
+  // из ответа сервера, invalidate добирает остальное.
+  const patchCartCache = (
+    fn: (old: ShoppingListItem[]) => ShoppingListItem[],
+  ) =>
+    queryClient.setQueryData<ShoppingListItem[]>(
+      getListShoppingListQueryKey(),
+      (old) => fn(old ?? []),
+    );
+
   const addToCart = (row: PlanRow) => {
     const qty = row.suggestBuy;
     if (qty <= 0) return;
     const entry = cart.find((e) => e.itemId === row.itemId && !e.checked);
     if (entry) {
+      const next = (entry.quantity ?? 0) + qty;
+      const id = entry.id;
       updateCart.mutate(
-        { id: entry.id, data: { quantity: (entry.quantity ?? 0) + qty } },
+        { id, data: { quantity: next } },
         {
-          onSuccess: () => invalidateAll([row.itemId]),
+          onSuccess: () => {
+            patchCartCache((old) =>
+              old.map((e) => (e.id === id ? { ...e, quantity: next } : e)),
+            );
+            invalidateAll([row.itemId]);
+          },
           onError: () =>
             toast({ title: t("shopping.addFailed"), variant: "destructive" }),
         },
@@ -112,7 +131,12 @@ export function PurchasePlan() {
       add.mutate(
         { data: { itemId: row.itemId, name: row.name, quantity: qty } },
         {
-          onSuccess: () => invalidateAll([row.itemId]),
+          onSuccess: (created) => {
+            patchCartCache((old) =>
+              old.some((e) => e.id === created.id) ? old : [...old, created],
+            );
+            invalidateAll([row.itemId]);
+          },
           onError: () =>
             toast({ title: t("shopping.addFailed"), variant: "destructive" }),
         },
