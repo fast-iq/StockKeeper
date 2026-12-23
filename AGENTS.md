@@ -160,6 +160,24 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### UI-мажоры: react-day-picker 10, recharts 3, framer-motion удалён (23.12.2026)
+
+- **react-day-picker 9.14→10.0.3**: пакет v10 — legacy-шим с тем же DayPicker API;
+  единственная несовместимость в `ui/calendar.tsx` — ключ classNames `table`
+  удалён (есть `month_grid`, тот же `<table>`-элемент). Типы `DayButton`/
+  `getDefaultClassNames` совместимы.
+- **recharts 2.15→3.11.3**: падает только форк `ui/chart.tsx` (shadcn v2-шейминг
+  tooltip-пропсов). Заменён целиком на апстримный v3-совместимый chart.tsx
+  (импорт `cn` поправлен на `@/lib/utils`). **Важно**: `ui/chart.tsx` в
+  приложениях НЕ импортируется нигде (knip-игнор шадсен-кита), страницы
+  (`dashboard.tsx`, `ItemPrices.tsx`) используют реcharts напрямую и к v3
+  типосовместимы без правок.
+- **framer-motion 14**: нигде не импортируется (ни src, ни .generated) — удалён
+  из `inventory-app` и `mockup-sandbox` как мёртвая зависимость, а не мигрирован.
+- **Проверки**: typecheck 0, eslint 0/0, build OK, test:unit 12/12, format ✓.
+  Из остальных мажоров `outdated` остался только `typescript 7` (заблокирован
+  typescript-eslint).
+
 ### Capacitor 8 → 9 (23.12.2026)
 
 - **Что**: `@capacitor/{core,cli,android}` 9.2.0, `@capacitor/browser` 9.0.3,
@@ -206,11 +224,10 @@ close` в v9 совместимы — typecheck чист без правок.
   test (8 наборов)/test:unit 12/build/audit 0 + браузерные test:audit 7,
   test:plan, test:totp, test:barcode.
 - **Оставшиеся мажоры и блокеры**: `typescript 7` — БЛОКИРОВАН (у
-  typescript-eslint до сих пор нет v9, peer `>=4.8.4 <6.1.0`); Capacitor 8→9 —
-  СДЕЛАНО (см. секцию выше, APK 1.5/6); @replit/connectors-sdk 0.7→0.9 —
-  СДЕЛАНО (единственное место services/email.ts); recharts 3,
-  framer-motion 15, react-day-picker 10 — реальные миграции UI
-  (dashboard/ItemPrices/chart.tsx, calendar.tsx), делать по одному с прогоном.
+  typescript-eslint до сих пор нет v9, peer `>=4.8.4 <6.1.0`) — единственный
+  отстающий; Capacitor 8→9, @replit/connectors-sdk 0.9, recharts 3,
+  react-day-picker 10 — СДЕЛАНО (секции выше); framer-motion удалён как
+  неиспользуемый.
 
 ### FE-юниты: vitest + testing-library, первая партия (23.12.2026)
 
