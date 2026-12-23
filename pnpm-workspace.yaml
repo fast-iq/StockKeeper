@@ -56,6 +56,11 @@ overrides:
   # (in-memory stream, workbook-reader.js), so the vulnerable path is unreachable.
   # Pinned to the fixed line anyway; proved by xlsx round-trip tests (test:data-transfer).
   "exceljs>unzipper": "^0.12.4"
+  # GHSA-rwwr-mcmf-whxp / CVE-2026-124078 (HIGH): plist <5.0.1 uncontrolled recursion
+  # in the binary plist parser. Only consumers are @capacitor/cli toolchain (native-run,
+  # xcode) — dev-only, never shipped in api/web images; our CI uses android assembleRelease
+  # which does not touch plist parsing. Pinned to the fixed major to clear `pnpm audit` gate.
+  "plist": "^5.0.1"
   "cross-spawn": "^7.1.2"
   "eslint>minimatch": "^11.0.10"
   "@eslint/config-array>minimatch": "^11.0.10"

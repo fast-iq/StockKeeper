@@ -133,7 +133,9 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
     После `0001_data_sources` пустая БД заканчивает с **12 таблицами / 16 FK / 4 индексами /
     journal = 2**; после `0003_item_rating_archive` — **13 таблиц / 18 FK / journal = 4**
     (0002 добавил item_events+2 индекса+min_quantity+totp-колонки, 0003 — rating/rating_comment/
-    archived без новых таблиц/FK/индексов) — ожидания в этом же тесте.
+    archived без новых таблиц/FK/индексов) — ожидания в этом же тесте; после
+    `0004_audit_sessions` — **15 таблиц / 23 FK / 6 индексов / journal = 5** (sessions+entries,
+    2 индекса).
 
 23. **Прокси поиска по источникам (`services/source-search.ts`) — только через SSRF-гард**:
     разрешены лишь http/https без креденшелов; локальные имена (`localhost`/`.local`/`.internal`),
@@ -158,6 +160,37 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Сессии инвентаризации: история обходов (18.12.2026)
+
+- **Задача**: лёгкий режим полки не оставлял истории — «что искали, что нашли».
+  Добавлены сессии обхода (миграция `0004_audit_sessions`: audit_sessions +
+  audit_session_entries, snapshot имени товара в отметке, unique
+  (sessionId,itemId) — повторная проверка ПЕРЕЗАПИСЫВАЕТ результат).
+- **API** (`routes/audit-sessions.ts`, fetch-стиль джурнала, без orval):
+  GET `/audit-sessions/current` (204 = нет), POST `/audit-sessions`
+  (одна активная сессия — 409 при повторе, проверка в транзакции с
+  key-share), POST `/audit-sessions/current/entry`, POST `.../end`
+  (сводка), GET список (50, с found/missing-счётами) и GET `/:id` (состав).
+  Все запросы WHERE userId (инвариант 2); itemId чужого товара → 400.
+- **UI**: `components/AuditSession.tsx` (`useAuditSession` + `AuditSessionBar`
+  в audit-баре: «Начать сессию» / «Сессия с HH:MM» + «Завершить» + диалог
+  «История обходов» со сводками и составом). Отметки шлются из AuditItemRow:
+  «Есть»→found(+остаток), «Нет»→missing, сохранение количества → upsert
+  found с новым остатком. Режим полки работает и без сессии (отметки в
+  сессию пишутся только когда она активна).
+- **Питфолл проекта**: у `@workspace/db` project-references — после правок
+  схемы api-server typecheck видит «no exported member», пока не пересобраны
+  декларации: `./node_modules/.bin/tsc -b lib/db` (CI делает свежий build).
+- **Миграции**: ожидания миграционного теста подняты до 15/23/6/journal=5
+  (инвариант 22 обновлён); `drizzle-kit generate` на этом репо НЕ работает
+  (0003_snapshot «malformed» — 0002/0003 писались руками), миграции 0004+
+  пишутся вручную в стиле 0002 (REFERENCES без `public.`).
+- **Регрессия**: `audit-sessions.browser.test.mjs` (test:audit = 7 файлов):
+  старт→отметки→завершение (тост «проверено 2»), история (сводка+состав),
+  409 второй старт, upsert found после missing (1 отметка).
+- **Проверки**: миграционный интеграционный 2/2 (embedded-PG), test:audit
+  7/7, GATE-OK (format, lint 0/0, typecheck, root test, build).
+
 ### Декод штрихкода с фото из галереи (18.12.2026)
 
 - **Запрос**: «найти товар по фото штрихкода», работает и в APK: файл читает
@@ -170,8 +203,7 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   `handleBarcodeScan` (тот же скан-режим + очистка фильтров вне audit).
 - **Питфоллы zxing 0.23**: 1) `RGBLuminanceSource` НЕ принимает RGBA
   Uint8ClampedArray (BYTES_PER_ELEMENT===4 проверяется на Int32Array ARGB;
-  w*h*4 с byte-элементами → throw) — яркость пересчитывать вручную;
-  2) `reader.decode(bitmap)` без hints кидает «undefined is not iterable»
+  w*h*4 с byte-элементами → throw) — яркость пересчитывать вручную; 2) `reader.decode(bitmap)` без hints кидает «undefined is not iterable»
   (readers не инициализируются) — всегда передавать второй аргумент `new Map()`.
   Проверка фикстуры без браузера: `~/.hermes/cache/scratch/verify-ean.mjs` +
   генератор `ean13.py` (EAN-13 из стандартных таблиц L/G/R+parity).

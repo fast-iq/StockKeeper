@@ -11,3 +11,4 @@ export * from "./item-prices";
 export * from "./price-settings";
 export * from "./data-sources";
 export * from "./item-events";
+export * from "./audit-sessions";

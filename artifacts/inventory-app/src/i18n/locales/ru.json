@@ -539,6 +539,18 @@
     "qtySave": "Применить",
     "addBtn": "Добавить отсутствующий",
     "reason": "Инвентаризация",
+    "sessionStart": "Начать сессию",
+    "sessionActive": "Сессия с {{time}}",
+    "sessionEnd": "Завершить сессию",
+    "sessionHistory": "История обходов",
+    "sessionEndedToast": "Обход завершён: проверено {{checked}}, нашли {{found}}, нет на месте {{missing}}",
+    "historyTitle": "История инвентаризаций",
+    "historyHint": "Сводки завершённых и активной сессий обхода полок.",
+    "historyEmpty": "Сессий ещё нет.",
+    "histChecked": "проверено {{n}}",
+    "histFound": "нашли",
+    "histMissing": "нет на месте",
+    "histActive": "идёт сейчас",
     "doneToast": "Инвентаризация завершена: проверено {{done}}, не найдено {{missing}}"
   },
   "quickScan": {

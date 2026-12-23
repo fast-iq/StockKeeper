@@ -18,6 +18,7 @@ import { BarcodeImageButton } from "@/components/BarcodeImageButton";
 import { ItemThumb } from "@/components/ItemThumb";
 import { RatingStars } from "@/components/RatingWidget";
 import { AddToCartButton } from "@/components/AddToCartButton";
+import { useAuditSession, AuditSessionBar } from "@/components/AuditSession";
 import { itemEventsQueryKey } from "@/components/ItemEventTimeline";
 import { Button } from "@/components/ui/button";
 import {
@@ -113,6 +114,7 @@ export default function InventoryPage() {
   const [auditStatus, setAuditStatus] = useState<
     Record<number, "ok" | "missing">
   >({});
+  const auditSession = useAuditSession(auditMode);
 
   const { data: categories } = useListCategories({
     query: { queryKey: getListCategoriesQueryKey() },
@@ -490,6 +492,10 @@ export default function InventoryPage() {
                     </span>
                   )}
                   <div className="ml-auto flex items-center gap-2">
+                    <AuditSessionBar
+                      hook={auditSession}
+                      locationId={selectedLocationId}
+                    />
                     {selectedLocationId ? (
                       <Link
                         href={`/items/new?locationId=${selectedLocationId}`}
@@ -538,6 +544,9 @@ export default function InventoryPage() {
                         item={item}
                         status={auditStatus[item.id]}
                         onStatus={(s) => setAuditOne(item.id, s)}
+                        recordEntry={(res, q) =>
+                          auditSession.record(item.id, res, q)
+                        }
                       />
                     ))}
                 </div>
@@ -1283,10 +1292,12 @@ function AuditItemRow({
   item,
   status,
   onStatus,
+  recordEntry,
 }: {
   item: Item;
   status: "ok" | "missing" | undefined;
   onStatus: (s: "ok" | "missing" | undefined) => void;
+  recordEntry?: (result: "found" | "missing", quantity: number | null) => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -1326,6 +1337,7 @@ function AuditItemRow({
       await writeTag(false);
       onStatus("ok");
       setQtyText(String(item.quantity));
+      recordEntry?.("found", item.quantity);
     } catch {
       setFailed(true);
     } finally {
@@ -1344,6 +1356,7 @@ function AuditItemRow({
       await writeTag(true);
       onStatus("missing");
       setQtyText(null);
+      recordEntry?.("missing", null);
     } catch {
       setFailed(true);
     } finally {
@@ -1381,6 +1394,7 @@ function AuditItemRow({
         old ? { ...old, quantity: updated.quantity } : old,
       );
       queryClient.invalidateQueries({ queryKey: itemEventsQueryKey });
+      recordEntry?.("found", updated.quantity);
       setQtyText(null);
     } catch {
       setFailed(true);

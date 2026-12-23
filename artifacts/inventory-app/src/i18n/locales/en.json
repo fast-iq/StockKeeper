@@ -539,6 +539,18 @@
     "qtySave": "Apply",
     "addBtn": "Add missing item",
     "reason": "Stocktaking",
+    "sessionStart": "Start session",
+    "sessionActive": "Session since {{time}}",
+    "sessionEnd": "End session",
+    "sessionHistory": "Audit history",
+    "sessionEndedToast": "Audit finished: {{checked}} checked, {{found}} found, {{missing}} missing",
+    "historyTitle": "Audit history",
+    "historyHint": "Summaries of finished and active shelf audit sessions.",
+    "historyEmpty": "No sessions yet.",
+    "histChecked": "{{n}} checked",
+    "histFound": "found",
+    "histMissing": "missing",
+    "histActive": "in progress",
     "doneToast": "Inventory finished: {{done}} checked, {{missing}} missing"
   },
   "quickScan": {

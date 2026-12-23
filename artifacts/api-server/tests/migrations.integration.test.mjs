@@ -52,6 +52,8 @@ test("migrations create the complete schema on an empty database", async () => {
       await verify.query(`SET search_path TO "${freshSchemaName}"`);
 
       const expectedTables = [
+        "audit_session_entries",
+        "audit_sessions",
         "categories",
         "data_sources",
         "item_events",
@@ -85,7 +87,7 @@ test("migrations create the complete schema on an empty database", async () => {
          WHERE connamespace = $1::regnamespace AND contype = 'f'`,
         [freshSchemaName],
       );
-      assert.equal(foreignKeys.rows[0].count, 18);
+      assert.equal(foreignKeys.rows[0].count, 23);
 
       const indexes = await verify.query(
         `SELECT indexname
@@ -96,6 +98,8 @@ test("migrations create the complete schema on an empty database", async () => {
         [
           freshSchemaName,
           [
+            "audit_session_entries_unique_idx",
+            "audit_sessions_user_idx",
             "data_sources_owner_name_key",
             "item_events_item_idx",
             "item_events_owner_idx",
@@ -108,6 +112,8 @@ test("migrations create the complete schema on an empty database", async () => {
       assert.deepEqual(
         indexes.rows.map((row) => row.indexname),
         [
+          "audit_session_entries_unique_idx",
+          "audit_sessions_user_idx",
           "data_sources_owner_name_key",
           "item_events_item_idx",
           "item_events_owner_idx",
@@ -120,7 +126,7 @@ test("migrations create the complete schema on an empty database", async () => {
       const migrationCount = await verify.query(
         'SELECT count(*)::integer AS count FROM "__drizzle_migrations"',
       );
-      assert.equal(migrationCount.rows[0].count, 4);
+      assert.equal(migrationCount.rows[0].count, 5);
     } finally {
       verify.release();
     }
@@ -201,7 +207,7 @@ test("tracked migrations preserve existing rows and are safe to rerun", async ()
       const migrationCount = await verify.query(
         'SELECT count(*)::integer AS count FROM "__drizzle_migrations"',
       );
-      assert.equal(migrationCount.rows[0].count, 4);
+      assert.equal(migrationCount.rows[0].count, 5);
     } finally {
       verify.release();
     }
