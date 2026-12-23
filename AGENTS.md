@@ -241,7 +241,8 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 - **Baseline (локально, unit+integration+9 E2E)**: все файлы **73.5%** строк
   (branch 76.2%, funcs 66.7%); services 81.6% (source-search 95.0, price-selection 98.1),
   routes 53.9% (auth 33.6, units 26.6 — мало E2E-потоков), app.ts 77.4. Порог
-  `--check-coverage` сознательно НЕ включён до согласования baseline.
+  включён (23.12.2026): `--check-coverage --lines 70 --statements 70 --branches 72
+--functions 62` в `coverage:report` (с запасом от baseline); поднимать по росту.
 - **Файлы**: helpers/transfer-test-database.mjs (sourcemap+keepRuntime),
   run-data-exchange.mjs и run-transfer-integration.mjs (проброс env), package.json
   (c8 devDep + coverage-скрипты), .github/workflows/ci.yml (обёртки+report+артефакт),

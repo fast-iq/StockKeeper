@@ -14,13 +14,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",
-    "coverage": "pnpm run coverage:collect:unit && pnpm run coverage:collect:integration && pnpm run coverage:collect && pnpm run coverage:collect:audit && pnpm run coverage:report",
+    "coverage": "pnpm run coverage:collect:unit && pnpm run coverage:collect:integration && pnpm run coverage:collect && pnpm run coverage:collect:audit && pnpm run coverage:collect:plan && pnpm run coverage:collect:totp && pnpm run coverage:report",
     "coverage:collect:unit": "c8 --temp-directory=.coverage/v8 --clean=false pnpm test",
     "coverage:collect:integration": "c8 --temp-directory=.coverage/v8 --clean=false pnpm test:integration",
     "coverage:collect": "c8 --temp-directory=.coverage/v8 --clean=false node artifacts/inventory-app/tests/run-data-exchange.mjs",
     "coverage:collect:audit": "c8 --temp-directory=.coverage/v8 --clean=false node artifacts/inventory-app/tests/run-data-exchange.mjs audit.browser.test.mjs search-deeplink.browser.test.mjs form-sync.browser.test.mjs navigation-back.browser.test.mjs combo-filter-cart.browser.test.mjs gallery-scan.browser.test.mjs audit-sessions.browser.test.mjs",
-    "coverage:report": "c8 --temp-directory=.coverage/v8 --exclude-after-remap --exclude='**/node_modules/**' --exclude='**/tests/**' --exclude='**/helpers/**' --exclude='**/.coverage/**' --reporter=text --reporter=html --report-dir=.coverage/report report",
-    "coverage:clean": "node -e \"require('fs').rmSync('.coverage',{recursive:true,force:true})\""
+    "coverage:report": "c8 --temp-directory=.coverage/v8 --exclude-after-remap --exclude='**/node_modules/**' --exclude='**/tests/**' --exclude='**/helpers/**' --exclude='**/.coverage/**' --reporter=text --reporter=html --report-dir=.coverage/report --check-coverage --lines 70 --statements 70 --branches 72 --functions 62 report",
+    "coverage:clean": "node -e \"require('fs').rmSync('.coverage',{recursive:true,force:true})\"",
+    "coverage:collect:plan": "c8 --temp-directory=.coverage/v8 --clean=false node artifacts/inventory-app/tests/run-data-exchange.mjs purchase-plan.browser.test.mjs",
+    "coverage:collect:totp": "c8 --temp-directory=.coverage/v8 --clean=false node artifacts/inventory-app/tests/run-data-exchange.mjs totp.browser.test.mjs"
   },
   "private": true,
   "packageManager": "pnpm@10.34.6",
