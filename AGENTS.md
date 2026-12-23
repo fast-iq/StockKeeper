@@ -171,7 +171,12 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   found**; оба override'а помечены комментарием «когда снимать».
 - **knip** был красным на baseline proxy-gateway: экспорт `hostUsesPool`, `ALLOWED_PORTS`,
   `LIST_SOURCES` и внутренние типы читаются их же файлами/тестами (`tests/gateway.test.mjs`
-  не entry) → `"ignoreExportsUsedInFile": true` в `knip.json` вместо правок кода.
+  не entry) → `ignoreExportsUsedInFile: true`. Полный зелёный потребовал ещё трёх вещей:
+  hard-ошибка «Error loading lib/db/drizzle.config.ts (DATABASE_URL must be set)» (knip
+  импортирует конфиги workspace'ов — в CI шаг Knip получил фиктивный `DATABASE_URL`,
+  соединения нет), отчёт «unused catalog» (тип `catalog` в exclude; unknown peer/optional
+  убраны), и шадсен-реальность: `components/ui/**` — библиотека компонентов «по требованию»,
+  `public/**` — рантайм-ассеты (sw.js), `lib/api-zod/**` — генерируемый код: всё в `ignore`.
   Локально knip НЕ запустить (oxc-parser SIGILL на CPU без AVX2 — см. комментарий в
   ci.yml), проверка конфига — CI-джобой knip (continue-on-error остался).
 - **Проверки**: `pnpm audit` 0/0, полный гейт GATE-OK (format ✓, lint 0/0, typecheck ✓,

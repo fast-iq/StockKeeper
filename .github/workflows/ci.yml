@@ -199,4 +199,9 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Knip
+        # knip imports lib/db/drizzle.config.ts to analyze workspace configs;
+        # that module throws without DATABASE_URL (invariant: env stays mandatory).
+        # A dummy value is enough — knip never connects.
+        env:
+          DATABASE_URL: postgresql://knip:***@127.0.0.1:1/knip
         run: pnpm run knip
