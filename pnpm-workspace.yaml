@@ -61,6 +61,11 @@ overrides:
   # xcode) — dev-only, never shipped in api/web images; our CI uses android assembleRelease
   # which does not touch plist parsing. Pinned to the fixed major to clear `pnpm audit` gate.
   "plist": "^5.0.1"
+  # GHSA-rfgr-cjwv-66j6 (MODERATE): semver >=7.0.0 <7.8.6 ReDoS in range parsing.
+  # Fixed upstream in 7.8.6 (published 02.11.2026, > minimumReleaseAge). All
+  # consumers are dev toolchains on the ^7 line — drop this override when the
+  # dependent toolchains move past 7.8.6 on their own.
+  "semver": "^7.8.6"
   "cross-spawn": "^7.1.2"
   "eslint>minimatch": "^11.0.10"
   "@eslint/config-array>minimatch": "^11.0.10"

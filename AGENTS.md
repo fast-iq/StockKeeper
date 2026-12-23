@@ -160,6 +160,23 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Зависимости: ноль уязвимостей + knip без лжи (23.12.2026)
+
+- **plist HIGH (GHSA-rwwr-mcmf-whxp / CVE-2026-124078)** — сломал шаг Security Audit
+  (`pnpm audit --audit-level=high`) на пуше галерейного скана: рекурсия в бинарном
+  парсере <5.0.1. Транзитивен только через `@capacitor/cli` (dev-цепочка native-run/xcode,
+  в api/web образы не входит, android CI plist не трогает) → override `"plist": "^5.0.1"`
+  (пуш сессий). **semver ReDoS (GHSA-rfgr-cjwv-66j6, moderate)** — фикс 7.8.6 вышел
+  (02.11.2026) → override `"semver": "^7.8.6"`. `pnpm audit` = **No known vulnerabilities
+  found**; оба override'а помечены комментарием «когда снимать».
+- **knip** был красным на baseline proxy-gateway: экспорт `hostUsesPool`, `ALLOWED_PORTS`,
+  `LIST_SOURCES` и внутренние типы читаются их же файлами/тестами (`tests/gateway.test.mjs`
+  не entry) → `"ignoreExportsUsedInFile": true` в `knip.json` вместо правок кода.
+  Локально knip НЕ запустить (oxc-parser SIGILL на CPU без AVX2 — см. комментарий в
+  ci.yml), проверка конфига — CI-джобой knip (continue-on-error остался).
+- **Проверки**: `pnpm audit` 0/0, полный гейт GATE-OK (format ✓, lint 0/0, typecheck ✓,
+  test ✓, build ✓).
+
 ### Сессии инвентаризации: история обходов (18.12.2026)
 
 - **Задача**: лёгкий режим полки не оставлял истории — «что искали, что нашли».
