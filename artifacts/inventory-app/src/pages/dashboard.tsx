@@ -23,6 +23,7 @@ import {
 import { Link, useLocation } from "wouter";
 import { Input } from "@/components/ui/input";
 import { BarcodeScanButton } from "@/components/BarcodeScanButton";
+import { BarcodeImageButton } from "@/components/BarcodeImageButton";
 import { formatDistanceToNow } from "date-fns";
 import { ru as ruLocale, enUS } from "date-fns/locale";
 import {
@@ -113,6 +114,11 @@ export default function DashboardPage() {
                 />
               </form>
               <BarcodeScanButton
+                onScan={(code) =>
+                  navigate(`/inventory?barcode=${encodeURIComponent(code)}`)
+                }
+              />
+              <BarcodeImageButton
                 onScan={(code) =>
                   navigate(`/inventory?barcode=${encodeURIComponent(code)}`)
                 }

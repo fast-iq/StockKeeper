@@ -14,6 +14,7 @@ import {
 } from "@workspace/api-client-react";
 import { Input } from "@/components/ui/input";
 import { BarcodeScanButton } from "@/components/BarcodeScanButton";
+import { BarcodeImageButton } from "@/components/BarcodeImageButton";
 import { ItemThumb } from "@/components/ItemThumb";
 import { RatingStars } from "@/components/RatingWidget";
 import { AddToCartButton } from "@/components/AddToCartButton";
@@ -404,6 +405,7 @@ export default function InventoryPage() {
                   />
                 </div>
                 <BarcodeScanButton onScan={handleBarcodeScan} />
+                <BarcodeImageButton onScan={handleBarcodeScan} />
                 <Button
                   variant={showArchived ? "secondary" : "outline"}
                   size="icon"

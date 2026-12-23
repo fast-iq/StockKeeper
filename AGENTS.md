@@ -158,6 +158,29 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Декод штрихкода с фото из галереи (18.12.2026)
+
+- **Запрос**: «найти товар по фото штрихкода», работает и в APK: файл читает
+  сам WebView, декодер — zxing в JS (нативный ML Kit для этого не нужен).
+  Новый `components/BarcodeImageButton` (иконка ImageUp + hidden
+  `input[type=file]`, lazy-импорт `@zxing/library`): createImageBitmap →
+  canvas → RGBA→яркость (BT.601 вручную!) → BinaryBitmap(HybridBinarizer) →
+  MultiFormatReader. Смонтирован рядом с камерным в тулбаре «Склада» и на
+  дашборде (deep-link `/inventory?barcode=`). Обработчик — общий
+  `handleBarcodeScan` (тот же скан-режим + очистка фильтров вне audit).
+- **Питфоллы zxing 0.23**: 1) `RGBLuminanceSource` НЕ принимает RGBA
+  Uint8ClampedArray (BYTES_PER_ELEMENT===4 проверяется на Int32Array ARGB;
+  w*h*4 с byte-элементами → throw) — яркость пересчитывать вручную;
+  2) `reader.decode(bitmap)` без hints кидает «undefined is not iterable»
+  (readers не инициализируются) — всегда передавать второй аргумент `new Map()`.
+  Проверка фикстуры без браузера: `~/.hermes/cache/scratch/verify-ean.mjs` +
+  генератор `ean13.py` (EAN-13 из стандартных таблиц L/G/R+parity).
+- **Регрессия**: `gallery-scan.browser.test.mjs` (test:audit = 6 файлов):
+  фикстура `tests/fixtures/ean13-4600123000008.png` → setInputFiles на
+  `[data-testid=barcode-image-input]` → чужие скрыты, scan-quick-bar виден.
+- **Проверки**: test:audit 6/6, GATE-OK (format, lint 0/0, typecheck,
+  root test, build).
+
 ### Комбо-фильтр «категория + склад» и корзина из списка (17.12.2026)
 
 - **Запрос**: «смотреть не только категории, но и одновременно выбирать склад

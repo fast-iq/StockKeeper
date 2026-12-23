@@ -6,6 +6,8 @@
   },
   "barcodeScanner": {
     "scan": "Scan barcode",
+    "fromPhoto": "Find by barcode photo",
+    "photoNotFound": "No barcode found in the photo",
     "title": "Scan a barcode",
     "hint": "Point the rear camera at the barcode. Hold your phone steady and use good lighting.",
     "preview": "Camera preview",
