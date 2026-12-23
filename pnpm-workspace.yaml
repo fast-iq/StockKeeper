@@ -66,6 +66,13 @@ overrides:
   # consumers are dev toolchains on the ^7 line — drop this override when the
   # dependent toolchains move past 7.8.6 on their own.
   "semver": "^7.8.6"
+  # GHSA-g3hv-75wg-m249 + GHSA-c859-jr93-m5j4 (minimatch <11.0.8) and
+  # GHSA-qxr8-q827-836c (glob <=14.0.5): dev-only chain c8>test-exclude (coverage
+  # CLI patterns are our own globs, never attacker-controlled). Pinned to the
+  # fixed line; minimatch@11 API already proven by the eslint>minimatch pins.
+  # Drop when c8/test-exclude ship these ranges themselves.
+  "test-exclude>minimatch": "^11.0.10"
+  "test-exclude>glob": "^14.0.7"
   "cross-spawn": "^7.1.2"
   "eslint>minimatch": "^11.0.10"
   "@eslint/config-array>minimatch": "^11.0.10"

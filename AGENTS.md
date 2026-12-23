@@ -278,6 +278,13 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ### Зависимости: ноль уязвимостей + knip без лжи (23.12.2026)
 
+- **Мини-дополнение (23.12, вечер):** свежие moderate GHSA-g3hv-75wg-m249 +
+  GHSA-c859-jr93-m5j4 (minimatch <11.0.8) и GHSA-qxr8-q827-836c (glob ≤14.0.5)
+  в dev-цепи `c8>test-exclude` → scoped overrides `test-exclude>minimatch
+^11.0.10` / `test-exclude>glob ^14.0.7` (патtern'ы c8 — наши собственные,
+  не attacker-controlled). `pnpm audit` = 0, `coverage:report` под новыми
+  пинами даёт идентичный отчёт.
+
 - **plist HIGH (GHSA-rwwr-mcmf-whxp / CVE-2026-124078)** — сломал шаг Security Audit
   (`pnpm audit --audit-level=high`) на пуше галерейного скана: рекурсия в бинарном
   парсере <5.0.1. Транзитивен только через `@capacitor/cli` (dev-цепочка native-run/xcode,
