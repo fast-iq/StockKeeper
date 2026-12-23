@@ -90,6 +90,9 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
     `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`;
     не-/api-404 — свой `text/plain`-хендлер с CSP `default-src 'none'; frame-ancestors 'none'; form-action 'none'`
     (вместо HTML finalhandler express). Не убирать — это закрывает ZAP-алерты 10037/10063/10049/10055.
+**На VPS тот же набор (nosniff/Permissions-Policy, для HTML ещё CSP и Referrer-Policy)
+обязан стоять и в `deploy/docker/Caddyfile`** — статику там раздаёт Caddy, а CI-ZAP
+сканирует только `/api` (регрессия закрыта 23.12.2026, §3).
 17. **Отчёты ZAP не коммитить**: `results.sarif`, `report_html.html`, `report_json.json`, `report_md.md`
     в `.gitignore` и `.prettierignore` (prettier не парсит отчётный html → `format:check` падает exit 2).
     `results.sarif` при этом пустой (`results: []`) — источник истины для алертов = `report_md.md`/`report_json.json`.
@@ -159,6 +162,28 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
     на `activate`; при изменении `sw.js` поднимать `VERSION`.
 
 ## 3. Изменения (проблема → фикс → файлы)
+
+### Заголовки безопасности на статике VPS (Caddy) (23.12.2026)
+
+- **Проблема**: набор заголовков (nosniff/no-store/Permissions-Policy/CSP-404)
+  жил только в express (`app.ts`), а на VPS статику (`/`, `index.html`,
+  `/assets/*`) раздаёт Caddy — она отдавала только Cache-Control. CI-ZAP
+  сканирует лишь `http://127.0.0.1:8080/api`, поэтому дыра в отчётах не
+  светилась: чистый ZAP ≠ закрытая фронтенд-поверхность.
+- **Фикс** (`deploy/docker/Caddyfile`): на `@assets` — nosniff +
+  Permissions-Policy; на `@notassets` (HTML) — ещё Referrer-Policy и CSP:
+  `default-src 'self'; script-src 'self'` (инлайновых скриптов в index.html
+  нет), style-src с `'unsafe-inline'` (style-атрибуты Radix/Tailwind) +
+  fonts.googleapis.com, img-src `https: data: blob:` (фото товаров из
+  каталогов источников + preview загрузок), font-src gstatic, worker-src
+  (sw.js), connect-src 'self' (API same-origin), frame-ancestors 'none'.
+  X-Frame-Options не ставим (§2.9). HSTS на VPS даёт сам Caddy при
+  automatic HTTPS.
+- **Проверки**: локально собран pinned caddy v2.11.9 (тот же, что в
+  Dockerfile.web) — `caddy validate` OK; functional-стенд на 127.0.0.1:
+  HTML отдаёт CSP/Referrer/Permissions/nosniff, ассеты — nosniff+Policy
+  без CSP. **Не проверено на проде**: требует переразвёртывания
+  (`deploy/server-update.sh` делает это у пользователя).
 
 ### UI-мажоры: react-day-picker 10, recharts 3, framer-motion удалён (23.12.2026)
 
