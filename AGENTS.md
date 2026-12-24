@@ -163,6 +163,24 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### CI Annotations: ноль предупреждений (24.12.2026)
+
+- **Проблема**: последний прогон CI давал 5 warning-аннотаций: 4 × «Node.js 20 is
+  deprecated» (actions, закреплённые на v4/v3/v5/v6 эпохи node20: `actions/upload-artifact`,
+  `docker/build-push-action`, `docker/login-action`, `docker/metadata-action`,
+  `docker/setup-buildx-action`) + 1 × CodeQL «Failed to save: Unable to reserve cache
+  with key codeql-trap-…» (push- и schedule- прогоны на одном коммите дерутся за один
+  trap-кэш).
+- **Фикс**: мажоры, несущие только смену рантайма на node24 (+ESM, входы не менялись —
+  наши использования простые): upload-artifact v7.0.2, build-push-action v7.4.0,
+  login-action v4.8.0, metadata-action v6.2.0, setup-buildx-action v4.4.1 (SHA-пины
+  обновлены во ci.yml, scorecard.yml, android.yml, docker-publish.yml). В `codeql.yml`
+  analyze получил `cache: false` (trap-файлы репо крошечные — кэш не нужен, гонка за ключ исчезает).
+- **Проверка**: после пуша — `gh api repos/fast-iq/StockKeeper/commits/<sha>/check-runs`
+  - `/check-runs/<id>/annotations` по каждому чек-рану: список пуст.
+    **Правило**: при апдейте любого action проверять `runs.using` в его `action.yml`
+    (node20-пины = аннотация в каждом прогоне).
+
 ### Заголовки безопасности на статике VPS (Caddy) (23.12.2026)
 
 - **Проблема**: набор заголовков (nosniff/no-store/Permissions-Policy/CSP-404)
