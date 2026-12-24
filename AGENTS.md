@@ -173,13 +173,17 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
   trap-кэш).
 - **Фикс**: мажоры, несущие только смену рантайма на node24 (+ESM, входы не менялись —
   наши использования простые): upload-artifact v7.0.2, build-push-action v7.4.0,
-  login-action v4.8.0, metadata-action v6.2.0, setup-buildx-action v4.4.1 (SHA-пины
-  обновлены во ci.yml, scorecard.yml, android.yml, docker-publish.yml). В `codeql.yml`
-  analyze получил `cache: false` (trap-файлы репо крошечные — кэш не нужен, гонка за ключ исчезает).
+  login-action v4.8.0, metadata-action v6.2.0, setup-buildx-action v4.4.1, setup-java v6.3.0,
+  dependency-review-action v5.0.1 (SHA-пины обновлены во всех workflow). В `codeql.yml`
+  init получил `trap-caching: false` (trap-файлы репо крошечные — кэш не нужен, гонка за
+  ключ исчезает). Вход `cache` у analyze в codeql-action v4 НЕВАЛИДЕН — падает в
+  «Unexpected input(s) 'cache'»-аннотацию; trap-кэш настраивается только на init.
 - **Проверка**: после пуша — `gh api repos/fast-iq/StockKeeper/commits/<sha>/check-runs`
   - `/check-runs/<id>/annotations` по каждому чек-рану: список пуст.
-    **Правило**: при апдейте любого action проверять `runs.using` в его `action.yml`
-    (node20-пины = аннотация в каждом прогоне).
+    **Правило**: при апдейте/аудите actions проверять `runs.using` в `action.yml` КАЖДОГО
+    пина (node20-пины = аннотация в каждом прогоне; у composite-плагинов рантайм — внутри
+    sub-action'ов). Android/dependency-review job'ы запускаются не на каждом пуше —
+    их пины аудятся превентивно, а не по аннотациям.
 
 ### Заголовки безопасности на статике VPS (Caddy) (23.12.2026)
 

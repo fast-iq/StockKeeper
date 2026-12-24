@@ -40,6 +40,11 @@ jobs:
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           languages: ${{ matrix.language }}
+          # Trap-file cache off: push- and schedule-runs on the same commit
+          # collide on one codeql-trap-* key -> "Unable to reserve cache"
+          # warning annotation. Trap files here are tiny. Input lives on
+          # init in v4 (analyze rejects 'cache' — unexpected-input warning).
+          trap-caching: false
 
       - name: Autobuild
         uses: github/codeql-action/autobuild@915412ff23e8b7659517e607487dbeae018f2934 # v4
@@ -48,7 +53,3 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: "/language:${{matrix.language}}"
-          # Trap-file cache off: push+schedule runs on the same commit collide
-          # on the same cache key -> "Unable to reserve cache" warning
-          # annotation on every scheduled run. Trap files here are tiny.
-          cache: false
