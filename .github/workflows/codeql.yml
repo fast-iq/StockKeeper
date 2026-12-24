@@ -48,3 +48,7 @@ jobs:
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: "/language:${{matrix.language}}"
+          # Trap-file cache off: push+schedule runs on the same commit collide
+          # on the same cache key -> "Unable to reserve cache" warning
+          # annotation on every scheduled run. Trap files here are tiny.
+          cache: false

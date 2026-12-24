@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # Daily bust of the apt/apk patch-layer cache (see APT_REFRESH in the
       # Dockerfiles): gha cache otherwise reuses the layer for days and OS
@@ -39,7 +39,7 @@ jobs:
       # Build locally (no push) with the same gha cache scopes as the publish
       # job, so a passed scan means publish reuses warm layers.
       - name: Build API image for scan
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/docker/Dockerfile.api
@@ -51,7 +51,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=api
 
       - name: Build web image for scan
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/docker/Dockerfile.web
@@ -75,7 +75,7 @@ jobs:
       # findings are reported but not blocking; exceptions only as EXPLICIT
       # CVE IDs in .trivyignore (regex lines are ignored by trivy).
       - name: Build proxy-gateway image for scan
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/docker/Dockerfile.proxy-gateway
@@ -102,7 +102,7 @@ jobs:
           trivy image --format cyclonedx --output sbom-proxy-gateway.cdx.json stockkeeper-proxy-gateway:scan
 
       - name: Upload SBOMs
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sboms
           path: sbom-*.cdx.json
@@ -132,7 +132,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
       # Same UTC-date key as the scan job (same workflow run day) so publish
       # reuses the patched layers the scan just validated.
@@ -140,7 +140,7 @@ jobs:
         run: echo "APT_REFRESH=$(date -u +%F)" >> "$GITHUB_ENV"
 
       - name: Log in to GitHub Container Registry
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -148,7 +148,7 @@ jobs:
 
       - name: Prepare API image metadata
         id: api-meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/fast-iq/stockkeeper-api
           tags: |
@@ -156,7 +156,7 @@ jobs:
             type=sha,format=long
 
       - name: Build and publish API image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/docker/Dockerfile.api
@@ -169,7 +169,7 @@ jobs:
 
       - name: Prepare web image metadata
         id: web-meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/fast-iq/stockkeeper-web
           tags: |
@@ -178,7 +178,7 @@ jobs:
 
       - name: Prepare proxy-gateway image metadata
         id: gateway-meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/fast-iq/stockkeeper-proxy-gateway
           tags: |
@@ -186,7 +186,7 @@ jobs:
             type=sha,format=long
 
       - name: Build and publish proxy-gateway image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/docker/Dockerfile.proxy-gateway
@@ -198,7 +198,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=proxy-gateway
 
       - name: Build and publish web image
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: deploy/docker/Dockerfile.web
