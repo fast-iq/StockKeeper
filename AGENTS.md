@@ -163,6 +163,28 @@ PATH и `Set-Location`, но запускать как `corepack pnpm …` дл�
 
 ## 3. Изменения (проблема → фикс → файлы)
 
+### Свайп-«назад» в APK: шаг по экранам, выход по двойному нажатию (24.12.2026)
+
+- **Проблема**: свайп слева направо (системный back Android) закрывал приложение
+  даже не на первом экране. **Причина**: в Capacitor Android 9 в ЯДРЕ нет никакой
+  обработки back (в исходниках 9.2.0 нет ни `onBackPressed`, ни
+  `OnBackInvokedCallback`, ни события `backButton`; `@capacitor/app` в проекте не
+  использовался) — жест уходил в системный дефолт и activity закрывалась.
+- **Фикс** (`android/app/src/main/java/io/fastiq/stockkeeper/UpdateActivity.java`):
+  в наш activity-хост зарегистрирован `OnBackPressedCallback`
+  (`onBackPressedDispatcher.addCallback`): если `bridge.getWebView().canGoBack()` —
+  `goBack()` (SPA держит экраны/фильтры в URL, popstate восстановляет ровно ту же
+  группу — инвариант навигации работает); на первом экране первое нажатие — Toast
+  «Нажмите «назад» ещё раз…», второе в пределах 2 с — `finish()`. В манифесте
+  `android:enableOnBackInvokedCallback="true"` (жесты Android 13+ идут через
+  androidx-диспетчер). Строки — `values/strings-back.xml` + `values-ru/` (тот же
+  приём, что `strings-update.xml`). Диалоги не затронуты: AlertDialog перехватывает
+  back сам. Версия: versionName 1.6 / versionCode 7 (правило — bump на релизный change).
+- **Проверки**: локальный `./gradlew assembleRelease` (jdk21 + ~/Android/Sdk);
+  финальная истина — CI «Android APK» + rolling `latest-apk` (встроенный
+  UpdateChecker предложит обновление при совпадении releases/latest).
+  Поведение жеста на реальном телефоне — за пользователем (эмулятор не поднят).
+
 ### CI Annotations: ноль предупреждений (24.12.2026)
 
 - **Проблема**: последний прогон CI давал 5 warning-аннотаций: 4 × «Node.js 20 is

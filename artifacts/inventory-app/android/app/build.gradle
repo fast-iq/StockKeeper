@@ -7,8 +7,8 @@ android {
         applicationId "io.fastiq.stockkeeper"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 6
-        versionName "1.5"
+        versionCode 7
+        versionName "1.6"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         // Phones are arm; shipping x86/x86_64 natives doubled+ the APK
         // (ML Kit barhopper is ~6 MB per ABI, most of the 27 MB debug APK).

@@ -5,6 +5,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.WebView;
+import android.widget.Toast;
+
+import androidx.activity.OnBackPressedCallback;
 
 import com.getcapacitor.BridgeActivity;
 
@@ -22,9 +26,43 @@ public class UpdateActivity extends BridgeActivity {
     /** Survives rotation/config changes so the check runs once per process. */
     private static boolean checkInFlightOrDone = false;
 
+    /**
+     * Back / right-swipe gesture: go back through the SPA history while the
+     * WebView has one (the app mirrors screens and filters into the URL, so
+     * history.goBack() restores the previous screen); on the first screen the
+     * first press only warns, a second press within 2 s exits the app.
+     * Capacitor 9 core has no back handling of its own — without this callback
+     * the gesture finishes the activity straight away.
+     */
+    private final OnBackPressedCallback backCallback =
+            new OnBackPressedCallback(true) {
+                private long lastBackAtMs = 0L;
+
+                @Override
+                public void handleOnBackPressed() {
+                    WebView webView = getBridge() == null ? null : getBridge().getWebView();
+                    if (webView != null && webView.canGoBack()) {
+                        webView.goBack();
+                        return;
+                    }
+                    long now = System.currentTimeMillis();
+                    if (now - lastBackAtMs <= 2000L) {
+                        finish();
+                        return;
+                    }
+                    lastBackAtMs = now;
+                    Toast.makeText(
+                                    UpdateActivity.this,
+                                    R.string.back_again_to_exit,
+                                    Toast.LENGTH_SHORT)
+                            .show();
+                }
+            };
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getOnBackPressedDispatcher().addCallback(this, backCallback);
         if (checkInFlightOrDone) {
             return;
         }
